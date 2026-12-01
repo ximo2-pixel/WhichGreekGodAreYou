@@ -1,0 +1,2870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oracle of Olympus · Which Greek Olympian God Are You?</title>
+    <style>
+        /* ============================================================================
+           1. 基础重置与古典深蓝鎏金设计变量（零外部阻塞依赖，秒开渲染）
+           ============================================================================ */
+        :root {
+            --bg-deep: #040917;
+            --bg-mid: #08122b;
+            --bg-light: #132554;
+            --gold-100: #fbf5df;
+            --gold-200: #f3e5ab;
+            --gold-300: #e5c975;
+            --gold-400: #d4af37;
+            --gold-500: #b59024;
+            --gold-600: #8a6b15;
+            --font-serif: "Songti SC", "SimSun", "STSong", "Noto Serif SC", "Noto Serif TC", "Yu Mincho", Georgia, serif;
+            --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Hiragino Sans", "Segoe UI", Roboto, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 50% 0%, #15285c 0%, #070e24 55%, #040814 100%);
+            color: var(--gold-200);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        /* 背景动态星空 Canvas */
+        #starfieldCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 希腊回纹 (Meander) 装饰带 */
+        .meander-border {
+            height: 14px;
+            width: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='14' viewBox='0 0 40 14' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 1h39v12H13V5h18v4H17V7h10' fill='none' stroke='%23D4AF37' stroke-opacity='0.4' stroke-width='1.5'/%3E%3C/svg%3E");
+            background-repeat: repeat-x;
+        }
+
+        /* 左右两侧古典爱奥尼亚神殿立柱剪影（大屏显示） */
+        .pillar-left, .pillar-right {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 64px;
+            padding: 48px 0;
+            pointer-events: none;
+            opacity: 0.14;
+            z-index: 0;
+            display: none;
+        }
+        .pillar-left { left: 24px; }
+        .pillar-right { right: 24px; }
+        @media (min-width: 1024px) {
+            .pillar-left, .pillar-right { display: flex; }
+        }
+
+        /* 顶部导航与右上角多语言悬浮栏 */
+        .site-header {
+            position: relative;
+            z-index: 20;
+            width: 100%;
+        }
+
+        .header-bar {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 14px 16px 6px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand-tag {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-serif);
+            font-size: 12px;
+            letter-spacing: 0.18em;
+            color: rgba(229, 201, 117, 0.8);
+            text-transform: uppercase;
+        }
+
+        /* 右上角一键语言切换器 */
+        .lang-switcher {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(7, 14, 36, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.42);
+            border-radius: 999px;
+            padding: 3px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(8px);
+        }
+
+        .lang-btn {
+            border: none;
+            background: transparent;
+            color: rgba(243, 229, 171, 0.72);
+            font-size: 12px;
+            font-weight: 500;
+            padding: 5px 11px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            white-space: nowrap;
+        }
+
+        .lang-btn:hover {
+            color: #ffffff;
+            background: rgba(212, 175, 55, 0.15);
+        }
+
+        .lang-btn.active {
+            background: linear-gradient(135deg, #e5c975 0%, #d4af37 100%);
+            color: #070e24;
+            font-weight: 700;
+            box-shadow: 0 2px 10px rgba(212, 175, 55, 0.4);
+        }
+
+        /* 主容器与神殿卡片 */
+        .main-wrapper {
+            position: relative;
+            z-index: 10;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px 16px 36px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 780px;
+        }
+
+        .oracle-card {
+            position: relative;
+            border-radius: 20px;
+            padding: 32px 22px;
+            background: linear-gradient(160deg, rgba(16, 29, 66, 0.84) 0%, rgba(7, 14, 36, 0.94) 100%);
+            border: 1px solid rgba(212, 175, 55, 0.38);
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.68), inset 0 0 32px rgba(212, 175, 55, 0.07);
+            backdrop-filter: blur(12px);
+        }
+
+        @media (min-width: 640px) {
+            .oracle-card {
+                padding: 46px 44px;
+            }
+        }
+
+        /* 四角古典回纹角标 */
+        .corner {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-color: rgba(212, 175, 55, 0.55);
+            border-style: solid;
+            pointer-events: none;
+        }
+        .corner-tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; }
+        .corner-tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; }
+        .corner-bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; }
+        .corner-br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
+
+        .hidden { display: none !important; }
+
+        /* 动效 */
+        @keyframes floatY {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade { animation: fadeIn 0.45s ease-out forwards; }
+
+        /* 渐变金字 */
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #fff8dc 0%, #f3e5ab 35%, #d4af37 72%, #a67c14 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 4px 24px rgba(212, 175, 55, 0.25);
+        }
+
+        /* ==================== 首页样式 ==================== */
+        .text-center { text-align: center; }
+
+        .emblem-ring {
+            width: 96px;
+            height: 96px;
+            margin: 0 auto 22px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: floatY 5.5s ease-in-out infinite;
+        }
+        .emblem-ring::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            animation: spinSlow 36s linear infinite;
+        }
+        .emblem-ring::after {
+            content: "";
+            position: absolute;
+            inset: 8px;
+            border-radius: 50%;
+            border: 1px dashed rgba(229, 201, 117, 0.45);
+        }
+
+        .eyebrow {
+            font-size: 12px;
+            letter-spacing: 0.24em;
+            color: var(--gold-400);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .hero-title {
+            font-family: var(--font-serif);
+            font-size: clamp(28px, 5vw, 44px);
+            font-weight: 800;
+            line-height: 1.25;
+            margin-bottom: 18px;
+        }
+
+        .divider-line {
+            width: 96px;
+            height: 1px;
+            margin: 0 auto 22px;
+            background: linear-gradient(90deg, transparent, var(--gold-400), transparent);
+        }
+
+        .hero-desc {
+            max-width: 580px;
+            margin: 0 auto 28px;
+            font-size: 14.5px;
+            line-height: 1.85;
+            color: rgba(251, 245, 223, 0.86);
+        }
+
+        .feature-pills {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 480px;
+            margin: 0 auto 32px;
+        }
+
+        .pill-box {
+            padding: 10px 8px;
+            border-radius: 10px;
+            background: rgba(4, 9, 23, 0.65);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            font-size: 12px;
+            color: rgba(243, 229, 171, 0.82);
+        }
+        .pill-box strong {
+            display: block;
+            font-family: var(--font-serif);
+            color: var(--gold-400);
+            font-size: 13px;
+            margin-bottom: 3px;
+        }
+
+        .btn-gold {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 15px 38px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #e5c975 0%, #d4af37 50%, #b08a1e 100%);
+            color: #070e24;
+            font-family: var(--font-serif);
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            cursor: pointer;
+            box-shadow: 0 8px 26px rgba(212, 175, 55, 0.36);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(212, 175, 55, 0.55);
+        }
+
+        /* ==================== 答题页样式 ==================== */
+        .quiz-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+
+        .btn-prev {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: transparent;
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            color: var(--gold-300);
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-prev:hover:not(:disabled) {
+            background: rgba(212, 175, 55, 0.12);
+            border-color: var(--gold-400);
+        }
+        .btn-prev:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .q-counter {
+            font-family: var(--font-serif);
+            font-size: 16px;
+        }
+        .q-counter strong {
+            color: var(--gold-400);
+            font-size: 20px;
+        }
+
+        .q-badge {
+            font-size: 11.5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(212, 175, 55, 0.12);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            color: var(--gold-300);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: #040917;
+            border-radius: 999px;
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            overflow: hidden;
+            margin-bottom: 28px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 4.16%;
+            background: linear-gradient(90deg, #b59024, #d4af37, #f3e5ab);
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+
+        .question-title {
+            font-family: var(--font-serif);
+            font-size: clamp(18px, 2.8vw, 22px);
+            font-weight: 700;
+            line-height: 1.65;
+            color: var(--gold-100);
+            margin-bottom: 24px;
+            min-height: 60px;
+        }
+
+        .options-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 15px 18px;
+            border-radius: 12px;
+            background: rgba(14, 26, 59, 0.6);
+            border: 1px solid rgba(212, 175, 55, 0.24);
+            color: rgba(251, 245, 223, 0.92);
+            font-size: 14.5px;
+            line-height: 1.65;
+            cursor: pointer;
+            transition: all 0.22s ease;
+        }
+
+        .option-btn:hover {
+            border-color: rgba(212, 175, 55, 0.8);
+            background: rgba(26, 46, 99, 0.82);
+            transform: translateX(4px);
+            box-shadow: 0 4px 18px rgba(212, 175, 55, 0.16);
+        }
+
+        .option-btn.selected {
+            border-color: var(--gold-200);
+            background: linear-gradient(90deg, rgba(212, 175, 55, 0.28) 0%, rgba(26, 46, 99, 0.88) 100%);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+        }
+
+        .opt-letter {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: rgba(4, 9, 23, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            color: var(--gold-300);
+            font-family: var(--font-serif);
+            font-weight: 700;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .option-btn.selected .opt-letter,
+        .option-btn:hover .opt-letter {
+            background: var(--gold-400);
+            color: #070e24;
+            border-color: var(--gold-200);
+        }
+
+        .quiz-footer {
+            margin-top: 26px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(212, 175, 55, 0.16);
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: rgba(243, 229, 171, 0.55);
+        }
+
+        /* ==================== 结果页样式（严格遵循排版层级） ==================== */
+        .result-emblem-box {
+            width: 98px;
+            height: 98px;
+            margin: 0 auto 18px;
+            border-radius: 50%;
+            background: rgba(4, 9, 23, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 32px rgba(212, 175, 55, 0.26);
+            animation: floatY 5.5s ease-in-out infinite;
+        }
+
+        /* 1. 顶部最大字体：你最像——（换行）（神祇名字） */
+        .result-prefix {
+            display: block;
+            font-family: var(--font-serif);
+            font-size: clamp(22px, 3.6vw, 30px);
+            font-weight: 500;
+            color: rgba(229, 201, 117, 0.92);
+            margin-bottom: 6px;
+            letter-spacing: 0.1em;
+        }
+
+        .result-god-name {
+            display: block;
+            font-family: var(--font-serif);
+            font-size: clamp(44px, 8vw, 68px);
+            font-weight: 900;
+            line-height: 1.15;
+            letter-spacing: 0.08em;
+            padding: 4px 0;
+        }
+
+        .result-subtitle-en {
+            font-family: var(--font-serif);
+            font-size: 12px;
+            letter-spacing: 0.22em;
+            color: rgba(212, 175, 55, 0.82);
+            margin-top: 8px;
+            margin-bottom: 24px;
+            text-transform: uppercase;
+        }
+
+        /* 2. 小一号字体：1-2句话文艺特征概括 */
+        .poetic-box {
+            max-width: 640px;
+            margin: 0 auto 24px;
+            padding: 18px 22px;
+            border-radius: 14px;
+            background: rgba(212, 175, 55, 0.07);
+            border-top: 1px solid rgba(212, 175, 55, 0.28);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+        }
+
+        .poetic-text {
+            font-family: var(--font-serif);
+            font-size: clamp(16px, 2.4vw, 19.5px);
+            line-height: 1.8;
+            color: var(--gold-100);
+            font-style: italic;
+        }
+
+        /* 3. 更小一号字体：详细神格身份与作答相似处分析 */
+        .detail-box {
+            max-width: 640px;
+            margin: 0 auto 24px;
+            padding: 22px 24px;
+            border-radius: 14px;
+            background: rgba(4, 9, 23, 0.72);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            text-align: left;
+        }
+
+        .detail-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-serif);
+            font-size: 12px;
+            letter-spacing: 0.16em;
+            color: var(--gold-400);
+            margin-bottom: 12px;
+        }
+
+        .diamond-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--gold-400);
+            transform: rotate(45deg);
+            display: inline-block;
+        }
+
+        .detail-text {
+            font-size: 13.5px;
+            line-height: 1.95;
+            color: rgba(251, 245, 223, 0.88);
+            text-align: justify;
+        }
+
+        .resonance-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: rgba(14, 26, 59, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.32);
+            font-size: 12.5px;
+            color: var(--gold-300);
+            margin-bottom: 28px;
+        }
+
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+        }
+
+        .btn-outline {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 28px;
+            border-radius: 12px;
+            background: transparent;
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            color: var(--gold-200);
+            font-family: var(--font-serif);
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.22s ease;
+        }
+        .btn-outline:hover {
+            background: rgba(212, 175, 55, 0.12);
+            border-color: var(--gold-200);
+        }
+
+        /* ==================== 十二主神直达矩阵（3行 × 4列） ==================== */
+        .dex-section {
+            margin-top: 42px;
+            padding-top: 28px;
+            border-top: 1px solid rgba(212, 175, 55, 0.22);
+        }
+
+        .dex-heading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-family: var(--font-serif);
+            font-size: 14px;
+            letter-spacing: 0.2em;
+            color: var(--gold-300);
+            margin-bottom: 6px;
+        }
+        .dex-heading::before, .dex-heading::after {
+            content: "";
+            width: 30px;
+            height: 1px;
+            background: rgba(212, 175, 55, 0.42);
+        }
+
+        .dex-sub {
+            font-size: 12px;
+            color: rgba(243, 229, 171, 0.58);
+            margin-bottom: 18px;
+        }
+
+        /* 严格 4列 × 3行 = 12按钮网格 */
+        .god-grid-3x4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            max-width: 620px;
+            margin: 0 auto;
+        }
+
+        .god-dex-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 6px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, rgba(16, 30, 68, 0.78) 0%, rgba(7, 14, 36, 0.92) 100%);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            color: var(--gold-100);
+            cursor: pointer;
+            transition: all 0.22s ease;
+        }
+
+        .god-dex-btn:hover {
+            border-color: var(--gold-200);
+            background: linear-gradient(145deg, rgba(212, 175, 55, 0.24) 0%, rgba(20, 38, 84, 0.95) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(212, 175, 55, 0.24);
+        }
+
+        .god-dex-btn.active-god {
+            border-color: var(--gold-100);
+            background: linear-gradient(145deg, rgba(212, 175, 55, 0.34) 0%, rgba(26, 48, 102, 0.96) 100%);
+            box-shadow: 0 0 18px rgba(212, 175, 55, 0.38);
+        }
+
+        .mini-icon-circle {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(4, 9, 23, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.38);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .god-dex-label {
+            font-family: var(--font-serif);
+            font-size: 12.5px;
+            font-weight: 600;
+            text-align: center;
+            line-height: 1.25;
+            word-break: keep-all;
+        }
+
+        /* 页脚与 Toast 提示 */
+        .site-footer {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            margin-top: 16px;
+        }
+        .footer-note {
+            text-align: center;
+            font-family: var(--font-serif);
+            font-size: 11.5px;
+            letter-spacing: 0.2em;
+            color: rgba(229, 201, 117, 0.45);
+            padding-bottom: 10px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            z-index: 100;
+            background: #0e1a3b;
+            border: 1px solid var(--gold-400);
+            color: var(--gold-100);
+            padding: 11px 22px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.28s ease;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 动态星空 Canvas -->
+    <canvas id="starfieldCanvas"></canvas>
+
+    <!-- 左侧古典立柱剪影 -->
+    <div class="pillar-left">
+        <svg viewBox="0 0 80 600" width="100%" height="100%" stroke="#D4AF37" fill="none" stroke-width="1.3">
+            <path d="M5,20 H75 M10,28 H70 M15,36 C5,36 5,52 15,52 C22,52 22,42 16,42 M65,36 C75,36 75,52 65,52 C58,52 58,42 64,42 M20,36 H60 M18,52 H62"/>
+            <line x1="22" y1="52" x2="20" y2="560"/><line x1="31" y1="52" x2="30" y2="560"/>
+            <line x1="40" y1="52" x2="40" y2="560"/><line x1="49" y1="52" x2="50" y2="560"/>
+            <line x1="58" y1="52" x2="60" y2="560"/>
+            <rect x="12" y="560" width="56" height="10" rx="2"/><rect x="6" y="570" width="68" height="14" rx="2"/>
+        </svg>
+    </div>
+
+    <!-- 右侧古典立柱剪影 -->
+    <div class="pillar-right">
+        <svg viewBox="0 0 80 600" width="100%" height="100%" stroke="#D4AF37" fill="none" stroke-width="1.3">
+            <path d="M5,20 H75 M10,28 H70 M15,36 C5,36 5,52 15,52 C22,52 22,42 16,42 M65,36 C75,36 75,52 65,52 C58,52 58,42 64,42 M20,36 H60 M18,52 H62"/>
+            <line x1="22" y1="52" x2="20" y2="560"/><line x1="31" y1="52" x2="30" y2="560"/>
+            <line x1="40" y1="52" x2="40" y2="560"/><line x1="49" y1="52" x2="50" y2="560"/>
+            <line x1="58" y1="52" x2="60" y2="560"/>
+            <rect x="12" y="560" width="56" height="10" rx="2"/><rect x="6" y="570" width="68" height="14" rx="2"/>
+        </svg>
+    </div>
+
+    <!-- 顶部回纹与右上角一键多语言切换 -->
+    <header class="site-header">
+        <div class="meander-border"></div>
+        <div class="header-bar">
+            <div class="brand-tag">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="1.6">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/>
+                </svg>
+                <span>ORACLE OF OLYMPUS</span>
+            </div>
+
+            <!-- Top-right one-click language switcher (English first & default active) -->
+            <div class="lang-switcher" role="group" aria-label="Language Switcher">
+                <button type="button" class="lang-btn active" data-lang="en">English</button>
+                <button type="button" class="lang-btn" data-lang="zh-CN">简体中文</button>
+                <button type="button" class="lang-btn" data-lang="zh-TW">繁體中文</button>
+                <button type="button" class="lang-btn" data-lang="ja">日本語</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主交互区域 -->
+    <main class="main-wrapper">
+        <div class="container">
+
+            <!-- ==================== 1. 测试主页 ==================== -->
+            <section id="welcome-screen" class="oracle-card text-center animate-fade">
+                <div class="corner corner-tl"></div>
+                <div class="corner corner-tr"></div>
+                <div class="corner corner-bl"></div>
+                <div class="corner corner-br"></div>
+
+                <div class="emblem-ring">
+                    <svg width="52" height="52" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.7">
+                        <circle cx="32" cy="32" r="10" fill="rgba(212,175,55,0.2)"/>
+                        <path d="M32 10V16M32 48V54M10 32H16M48 32H54M16.5 16.5L20.8 20.8M43.2 43.2L47.5 47.5M47.5 16.5L43.2 20.8M20.8 43.2L16.5 47.5" stroke-linecap="round"/>
+                        <path d="M22 50C14 43 12 30 18 19M42 50C50 43 52 30 46 19" stroke-linecap="round" stroke-dasharray="3 3"/>
+                    </svg>
+                </div>
+
+                <p id="ui-eyebrow" class="eyebrow">· 24 SURREAL METAPHORS & PHILOSOPHICAL TRIALS ·</p>
+                <h1 id="ui-hero-title" class="hero-title gold-gradient-text">Which Greek Olympian God Are You?</h1>
+                <div class="divider-line"></div>
+                <p id="ui-hero-desc" class="hero-desc">
+                    No knowledge of ancient mythology is required. The answer already lives in how you open an unknown bronze door, wander through midnight dreams, and weigh timeless maxims. Follow your intuition through 24 trials to uncover your Olympian archetype.
+                </p>
+
+                <div class="feature-pills">
+                    <div class="pill-box">
+                        <strong id="ui-pill1-title">Surreal Visions</strong>
+                        <span id="ui-pill1-sub">Intuitive Metaphors</span>
+                    </div>
+                    <div class="pill-box">
+                        <strong id="ui-pill2-title">Philosophy</strong>
+                        <span id="ui-pill2-sub">Maxims & Core Values</span>
+                    </div>
+                    <div class="pill-box">
+                        <strong id="ui-pill3-title">Archetypes</strong>
+                        <span id="ui-pill3-sub">12 Olympian Mapping</span>
+                    </div>
+                </div>
+
+                <button type="button" id="start-btn" class="btn-gold">
+                    <span id="ui-start-btn">Begin the Oracle</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+
+                <!-- Home bottom: 3x4 Twelve Olympians direct archive grid -->
+                <div class="dex-section">
+                    <div id="ui-dex-home-title" class="dex-heading">Pantheon of the Twelve Olympians</div>
+                    <p id="ui-dex-home-sub" class="dex-sub">Select any deity below to inspect their full oracle profile directly</p>
+                    <div id="welcome-god-grid" class="god-grid-3x4"></div>
+                </div>
+            </section>
+
+            <!-- ==================== 2. Quiz Screen ==================== -->
+            <section id="quiz-screen" class="oracle-card hidden">
+                <div class="quiz-top">
+                    <button type="button" id="prev-btn" class="btn-prev">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span id="ui-prev-btn">Previous</span>
+                    </button>
+                    <div class="q-counter">
+                        <strong id="current-q-num">1</strong> / <span id="total-q-num">24</span>
+                    </div>
+                    <span id="category-badge" class="q-badge">Surreal Vision</span>
+                </div>
+
+                <div class="progress-track">
+                    <div id="progress-bar" class="progress-fill"></div>
+                </div>
+
+                <div id="question-container" class="animate-fade">
+                    <h2 id="question-text" class="question-title"></h2>
+                    <div id="options-list" class="options-stack"></div>
+                </div>
+
+                <div class="quiz-footer">
+                    <span id="ui-auto-next">Select an option to advance automatically</span>
+                    <span id="progress-percent">0% Completed</span>
+                </div>
+            </section>
+
+            <!-- ==================== 3. Result Screen ==================== -->
+            <section id="result-screen" class="oracle-card text-center hidden">
+                <div class="corner corner-tl"></div>
+                <div class="corner corner-tr"></div>
+                <div class="corner corner-bl"></div>
+                <div class="corner corner-br"></div>
+
+                <div id="god-emblem" class="result-emblem-box"></div>
+
+                <!-- 1. Largest top display: You Are Most Like — (line break) (Deity Name) -->
+                <h1>
+                    <span id="ui-result-prefix" class="result-prefix">You Are Most Like —</span>
+                    <span id="result-god-name" class="result-god-name gold-gradient-text">Athena</span>
+                </h1>
+                <p id="result-god-title" class="result-subtitle-en">ATHENA · GODDESS OF WISDOM & STRATEGY</p>
+
+                <!-- 2. Smaller poetic summary -->
+                <div class="poetic-box">
+                    <p id="result-poetic-quote" class="poetic-text"></p>
+                </div>
+
+                <!-- 3. Even smaller detailed profile & personality parallel analysis -->
+                <div class="detail-box">
+                    <div class="detail-header">
+                        <span class="diamond-dot"></span>
+                        <span id="ui-detail-header">DIVINE ARCHETYPE & SOUL RESONANCE ANALYSIS</span>
+                    </div>
+                    <p id="result-detailed-desc" class="detail-text"></p>
+                </div>
+
+                <div class="resonance-pill">
+                    <span id="secondary-god-label">Secondary Resonance: </span>
+                    <strong id="secondary-god-tag">Apollo · 88% Match</strong>
+                </div>
+
+                <div class="action-row">
+                    <button type="button" id="copy-result-btn" class="btn-gold">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                        <span id="ui-copy-btn">Copy Oracle Result</span>
+                    </button>
+
+                    <button type="button" id="restart-btn" class="btn-outline">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                            <path d="M3 3v5h5"/>
+                        </svg>
+                        <span id="ui-restart-btn">Home / Retake Test</span>
+                    </button>
+                </div>
+
+                <!-- Result bottom: 3x4 Twelve Olympians direct archive grid -->
+                <div class="dex-section">
+                    <div id="ui-dex-result-title" class="dex-heading">Explore Other Olympian Deities</div>
+                    <p id="ui-dex-result-sub" class="dex-sub">Click any deity card below to view their traits and soul analysis</p>
+                    <div id="result-god-grid" class="god-grid-3x4"></div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Bottom meander border -->
+    <footer class="site-footer">
+        <div id="ui-footer-note" class="footer-note">Stars Guide the Path · The Soul Mirrors the Divine</div>
+        <div class="meander-border"></div>
+    </footer>
+
+    <!-- Toast notification -->
+    <div id="toast-msg" class="toast">Oracle result copied to clipboard!</div>
+
+    <script>
+    (function() {
+        "use strict";
+
+        /* ============================================================================
+           1. Multi-language UI Dictionary (English first & default)
+           ============================================================================ */
+        const I18N = {
+            "en": {
+                docTitle: "Oracle of Olympus · Which Greek Olympian God Are You?",
+                eyebrow: "· 24 SURREAL METAPHORS & PHILOSOPHICAL TRIALS ·",
+                heroTitle: "Which Greek Olympian God Are You?",
+                heroDesc: "No knowledge of ancient mythology is required. The answer already lives in how you open an unknown bronze door, wander through midnight dreams, and weigh timeless maxims. Follow your intuition through 24 trials to uncover your Olympian archetype.",
+                pill1Title: "Surreal Visions",
+                pill1Sub: "Intuitive Metaphors",
+                pill2Title: "Philosophy",
+                pill2Sub: "Maxims & Core Values",
+                pill3Title: "Archetypes",
+                pill3Sub: "12 Olympian Mapping",
+                startBtn: "Begin the Oracle",
+                dexHomeTitle: "Pantheon of the Twelve Olympians",
+                dexHomeSub: "Select any deity below to inspect their full oracle profile directly",
+                prevBtn: "Previous",
+                autoNext: "Select an option to advance automatically",
+                progressFmt: (p) => `${p}% Completed`,
+                resultPrefix: "You Are Most Like —",
+                detailHeader: "DIVINE ARCHETYPE & SOUL RESONANCE ANALYSIS",
+                secondaryLabel: "Secondary Resonance: ",
+                secondaryTagFmt: (name, pct) => `${name} · ${pct}% Match`,
+                directModeLabel: "Pantheon Archive · ",
+                directMyGodFmt: (name) => `Your Quiz Result: ${name}`,
+                directArchiveFmt: (name) => `Olympian Deity Profile (${name})`,
+                copyBtn: "Copy Oracle Result",
+                restartBtn: "Home / Retake Test",
+                dexResultTitle: "Explore Other Olympian Deities",
+                dexResultSub: "Click any deity card below to view their traits and soul analysis",
+                footerNote: "Stars Guide the Path · The Soul Mirrors the Divine",
+                copySuccess: "Oracle result copied to clipboard!",
+                copyFail: "Copy failed, please select text manually",
+                shareHeader: "[Oracle of Olympus Quiz]"
+            },
+            "zh-CN": {
+                docTitle: "奥林匹斯神谕 · 你是哪一位古希腊主神",
+                eyebrow: "· 24道奇幻隐喻与哲学思辨测试 ·",
+                heroTitle: "你是哪一位古希腊主神",
+                heroDesc: "无需通晓古老的神话典籍，答案早已藏在你推开一扇未知铜门、走入午夜梦境与凝视人生箴言时的每一次灵魂震颤中。请跟随直觉完成这 24 道精神试炼，窥见你灵魂深处最契合的奥林匹斯神格。",
+                pill1Title: "奇幻意象",
+                pill1Sub: "超现实境遇直觉",
+                pill2Title: "哲学辩证",
+                pill2Sub: "人生箴言与价值观",
+                pill3Title: "灵魂原型",
+                pill3Sub: "十二主神精准映射",
+                startBtn: "开启神谕测试",
+                dexHomeTitle: "奥林匹斯十二主神图鉴",
+                dexHomeSub: "点击下方任意神祇，可直接查阅其完整神格判词",
+                prevBtn: "上一题",
+                autoNext: "点击选项自动进入下一题",
+                progressFmt: (p) => `已完成 ${p}%`,
+                resultPrefix: "你最像——",
+                detailHeader: "神格档案与灵魂共鸣解析",
+                secondaryLabel: "灵魂次级共鸣：",
+                secondaryTagFmt: (name, pct) => `${name} · ${pct}% 契合`,
+                directModeLabel: "神谕图鉴浏览 · ",
+                directMyGodFmt: (name) => `你的测试本命神祇：${name}`,
+                directArchiveFmt: (name) => `奥林匹斯十二主神档案 (${name})`,
+                copyBtn: "复制神谕结果文案",
+                restartBtn: "返回主页 / 重新测试",
+                dexResultTitle: "探索其他奥林匹斯主神",
+                dexResultSub: "点击任意神明卡片，切换查看对应的神格特征与解析",
+                footerNote: "星辰指引方向 · 灵魂映照神明",
+                copySuccess: "神谕结果文案已复制，快去分享吧！",
+                copyFail: "复制失败，请手动长按文本复制",
+                shareHeader: "【奥林匹斯神谕测试】"
+            },
+            "zh-TW": {
+                docTitle: "奧林匹斯神諭 · 你是哪一位古希臘主神",
+                eyebrow: "· 24道奇幻隱喻與哲學思辨測試 ·",
+                heroTitle: "你是哪一位古希臘主神",
+                heroDesc: "無需通曉古老的神話典籍，答案早已藏在你推開一扇未知銅門、走入午夜夢境與凝視人生箴言時的每一次靈魂震顫中。請跟隨直覺完成這 24 道精神試煉，窺見你靈魂深處最契合的奧林匹斯神格。",
+                pill1Title: "奇幻意象",
+                pill1Sub: "超現實境遇直覺",
+                pill2Title: "哲學辯證",
+                pill2Sub: "人生箴言與價值觀",
+                pill3Title: "靈魂原型",
+                pill3Sub: "十二主神精準映射",
+                startBtn: "開啟神諭測試",
+                dexHomeTitle: "奧林匹斯十二主神圖鑑",
+                dexHomeSub: "點擊下方任意神祇，可直接查閱其完整神格判詞",
+                prevBtn: "上一題",
+                autoNext: "點擊選項自動進入下一題",
+                progressFmt: (p) => `已完成 ${p}%`,
+                resultPrefix: "你最像——",
+                detailHeader: "神格檔案與靈魂共鳴解析",
+                secondaryLabel: "靈魂次級共鳴：",
+                secondaryTagFmt: (name, pct) => `${name} · ${pct}% 契合`,
+                directModeLabel: "神諭圖鑑瀏覽 · ",
+                directMyGodFmt: (name) => `你的測試本命神祇：${name}`,
+                directArchiveFmt: (name) => `奧林匹斯十二主神檔案 (${name})`,
+                copyBtn: "複製神諭結果文案",
+                restartBtn: "返回主頁 / 重新測試",
+                dexResultTitle: "探索其他奧林匹斯主神",
+                dexResultSub: "點擊任意神明卡片，切換查看對應的神格特徵與解析",
+                footerNote: "星辰指引方向 · 靈魂映照神明",
+                copySuccess: "神諭結果文案已複製，快去分享吧！",
+                copyFail: "複製失敗，請手動長按文本複製",
+                shareHeader: "【奧林匹斯神諭測試】"
+            },
+            "ja": {
+                docTitle: "オリュンポスの神託 · あなたに最も近いギリシャ主神",
+                eyebrow: "· 24の幻想的隠喩と哲学的思索テスト ·",
+                heroTitle: "あなたに最も近いギリシャ主神",
+                heroDesc: "神話の知識は一切不要です。未知の青銅の扉を開く瞬間、真夜中の夢を歩くとき、人生の箴言を見つめる魂の震えの中に答えはすでに宿っています。直感に従って24の試練を辿り、あなたの魂に共鳴するオリュンポス十二神を解き明かしましょう。",
+                pill1Title: "幻想の心象",
+                pill1Sub: "超現実的な直感選択",
+                pill2Title: "哲学の弁証",
+                pill2Sub: "人生の箴言と価値観",
+                pill3Title: "魂の原型",
+                pill3Sub: "十二主神への精密投影",
+                startBtn: "神託テストを始める",
+                dexHomeTitle: "オリュンポス十二主神図鑑",
+                dexHomeSub: "下の神々をクリックすると、それぞれの神格と解説を直接閲覧できます",
+                prevBtn: "前の質問",
+                autoNext: "選択肢をタップすると自動的に次へ進みます",
+                progressFmt: (p) => `進捗 ${p}%`,
+                resultPrefix: "あなたに最も近い神は——",
+                detailHeader: "神格アーカイブと魂の共鳴分析",
+                secondaryLabel: "魂の副次的共鳴：",
+                secondaryTagFmt: (name, pct) => `${name} · 共鳴度 ${pct}%`,
+                directModeLabel: "神託図鑑モード · ",
+                directMyGodFmt: (name) => `あなたの診断結果：${name}`,
+                directArchiveFmt: (name) => `オリュンポス十二主神アーカイブ (${name})`,
+                copyBtn: "神託結果をコピー",
+                restartBtn: "トップへ戻る / 再診断",
+                dexResultTitle: "他のオリュンポス主神を探索する",
+                dexResultSub: "任意の神のカードをクリックして、特徴と解説を切り替えます",
+                footerNote: "星々が道を照らし · 魂は神々の姿を映す",
+                copySuccess: "神託結果をクリップボードにコピーしました！",
+                copyFail: "コピーに失敗しました。手動で選択してください",
+                shareHeader: "【オリュンポスの神託診断】"
+            }
+        };
+
+        /* ============================================================================
+           2. 十二主神多语言档案库 + 专属高精矢量图腾
+           ============================================================================ */
+        const GODS_DATA = {
+            zeus: {
+                id: "zeus",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><path d="M35 8L18 34h14l-5 22 21-28H34l1-20z" fill="rgba(212,175,55,0.22)" stroke-linejoin="round"/><circle cx="32" cy="32" r="26" stroke-dasharray="4 4" opacity="0.5"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><path d="M35 8L18 34h14l-5 22 21-28H34l1-20z" stroke-linejoin="round"/></svg>`,
+                "zh-CN": {
+                    name: "宙斯",
+                    enTitle: "ZEUS · 苍穹与秩序之王",
+                    quote: "“立于云端之上执掌雷霆，以广阔的胸襟确立规则，在众声喧哗中定下乾坤的基调。”",
+                    description: "在古希腊文化中，宙斯是奥林匹斯众神之王，执掌天空、雷电与人间秩序，象征着至高的权威、全局视野与裁决之力。从你的选择中可以看出，你拥有极强的责任担当与大局观。面对复杂混乱的局面或团队群龙无首的时刻，你本能地会站出来整合资源、拍板决策。你既看重规则与分寸，又具备包容不同声音的胸怀，习惯站在更高的维度俯瞰问题，是身边人眼中极具安全感与号召力的核心支柱。"
+                },
+                "zh-TW": {
+                    name: "宙斯",
+                    enTitle: "ZEUS · 蒼穹與秩序之王",
+                    quote: "「立於雲端之上執掌雷霆，以廣闊的胸襟確立規則，在眾聲喧嘩中定下乾坤的基調。」",
+                    description: "在古希臘文化中，宙斯是奧林匹斯眾神之王，執掌天空、雷電與人間秩序，象徵著至高的權威、全局視野與裁決之力。從你的選擇中可以看出，你擁有極強的責任擔當與大局觀。面對複雜混亂的局面或團隊群龍無首的時刻，你本能地會站出來整合資源、拍板決策。你既看重規則與分寸，又具備包容不同聲音的胸懷，習慣站在更高的維度俯瞰問題，是身邊人眼中極具安全感與號召力的核心支柱。"
+                },
+                "en": {
+                    name: "Zeus",
+                    enTitle: "ZEUS · SOVEREIGN OF SKY & ORDER",
+                    quote: "“Wielding thunder above the clouds, establishing order with vast vision, and anchoring the world amidst the clamor.”",
+                    description: "In ancient Greek tradition, Zeus is the King of the Olympians, ruler of the sky, thunder, and cosmic order, embodying sovereign authority, panoramic vision, and decisive judgment. Your choices reveal a natural sense of responsibility and big-picture leadership. When chaos erupts or a group lacks direction, you instinctively step forward to unify resources and make the final call. Respecting structure while embracing diverse voices, you view challenges from a higher vantage point—serving as a dependable pillar for those around you."
+                },
+                "ja": {
+                    name: "ゼウス",
+                    enTitle: "ZEUS · 蒼穹と秩序の王",
+                    quote: "「雲上の高みより雷霆を振るい、広大な度量で秩序を築き、喧騒の中で世界の基調を定める者。」",
+                    description: "古代ギリシャにおいてゼウスはオリュンポス全能の王であり、天空・雷・秩序を司る至高の権威と大局観の象徴です。あなたの選択からは、強い責任感と全体を俯瞰する視野の広さが表れています。混乱した状況や決断が求められる場面で、あなたは自然と前に出て周囲をまとめ上げることができます。規律を重んじつつ多様な意見を受け入れる懐の深さを持ち、周囲から絶大な信頼を寄せられる大黒柱のような存在です。"
+                }
+            },
+            hera: {
+                id: "hera",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><path d="M12 44L16 22l10 10 6-14 6 14 10-10 4 22H12z" fill="rgba(212,175,55,0.22)" stroke-linejoin="round"/><line x1="12" y1="49" x2="52" y2="49" stroke-linecap="round"/><circle cx="32" cy="13" r="2" fill="#E5C975"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><path d="M12 44L16 22l10 10 6-14 6 14 10-10 4 22H12z" stroke-linejoin="round"/><line x1="12" y1="49" x2="52" y2="49"/></svg>`,
+                "zh-CN": {
+                    name: "赫拉",
+                    enTitle: "HERA · 誓言与尊严之后",
+                    quote: "“头戴星辰冠冕守护承诺的圣殿，既拥有高贵不可侵犯的锋芒，也怀揣着对深厚羁绊的极致忠诚。”",
+                    description: "在古希腊文化中，赫拉是奥林匹斯天后，主司婚姻、契约与家庭守护，象征着庄严、忠诚与不容亵渎的原则。你的回答展现出你对“承诺”与“归属感”有着极高的精神要求。在人际关系里，你绝不敷衍，一旦认定某个人或某个圈子，便会倾注全力的维护与付出；同时，你有着清晰的边界感与尊严底线，无法容忍背叛与敷衍，是关系中最坚定、也最有分量的守护者。"
+                },
+                "zh-TW": {
+                    name: "赫拉",
+                    enTitle: "HERA · 誓言與尊嚴之后",
+                    quote: "「頭戴星辰冠冕守護承諾的聖殿，既擁有高貴不可侵犯的鋒芒，也懷揣著對深厚羈絆的極致忠誠。」",
+                    description: "在古希臘文化中，赫拉是奧林匹斯天后，主司婚姻、契約與家庭守護，象徵著莊嚴、忠誠與不容褻瀆的原則。你的回答展現出你對「承諾」與「歸屬感」有著極高的精神要求。在人際關係裡，你絕不敷衍，一旦認定某個人或某個圈子，便會傾注全力的維護與付出；同時，你有著清晰的邊界感與尊嚴底線，無法容忍背叛與敷衍，是關係中最堅定、也最有分量的守護者。"
+                },
+                "en": {
+                    name: "Hera",
+                    enTitle: "HERA · QUEEN OF VOWS & DIGNITY",
+                    quote: "“Crowned in stars to guard the sanctuary of promises, wielding regal boundaries alongside fierce devotion.”",
+                    description: "In ancient Greek culture, Hera is the Queen of Olympus, guardian of sacred vows, covenants, and loyalty, symbolizing dignity and unyielding principle. Your answers reflect a profound reverence for commitment and genuine belonging. You never treat close bonds casually; once you dedicate yourself to someone or a shared cause, you protect them wholeheartedly. With clear personal boundaries and high self-respect, you refuse to tolerate half-heartedness or betrayal."
+                },
+                "ja": {
+                    name: "ヘラ",
+                    enTitle: "HERA · 誓いと尊厳の女王",
+                    quote: "「星々の冠を戴き約束の聖域を守る者。侵しがたい気高さと、深い絆への揺るぎない忠誠を併せ持つ。」",
+                    description: "古代ギリシャにおいてヘラはオリュンポスの最高女神であり、誓約・絆・守護を司る気高さと誠実さの象徴です。あなたの回答には、「約束」や「信頼関係」に対する極めて高い精神性が表れています。人間関係において決して妥協せず、一度心を開いた相手や大切な居場所には全力を尽くして守り抜きます。明確な境界線と誇り高い信念を持ち、裏切りを許さない最も頼もしい守護者です。"
+                }
+            },
+            poseidon: {
+                id: "poseidon",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><path d="M32 10v44M20 16v12c0 6.6 5.4 12 12 12s12-5.4 12-12V16" stroke-linecap="round"/><path d="M17 19l3-4 3 4M29 13l3-4 3 4M41 19l3-4 3 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 52c6-3 12 3 18 0s12 3 18 0" opacity="0.65" stroke-linecap="round"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><path d="M32 10v44M20 16v12c0 6.6 5.4 12 12 12s12-5.4 12-12V16" stroke-linecap="round"/><path d="M17 19l3-4 3 4M29 13l3-4 3 4M41 19l3-4 3 4"/></svg>`,
+                "zh-CN": {
+                    name: "波塞冬",
+                    enTitle: "POSEIDON · 深海与潮汐之主",
+                    quote: "“表面如蔚蓝海面般深邃莫测，内里却涌动着掀翻平庸的巨浪，爱恨皆如潮汐般排山倒海。”",
+                    description: "在古希腊文化中，波塞冬是执掌海洋、风暴与大地的海神，三叉戟所指之处波澜壮阔，象征着澎湃的生命力、直觉与不受羁绊的野性。通过你的选择可以看到，你是一个情感浓度极高、能量充沛且极具直觉力的人。你不喜欢被条条框框死死束缚，做决定往往遵循内心的潮汐；平时或许沉静内敛，但一旦触及你在意的事物或激发了你的热情，便会爆发出惊人的行动力与感染力。"
+                },
+                "zh-TW": {
+                    name: "波塞冬",
+                    enTitle: "POSEIDON · 深海與潮汐之主",
+                    quote: "「表面如蔚藍海面般深邃莫測，內裡卻湧動著掀翻平庸的巨浪，愛恨皆如潮汐般排山倒海。」",
+                    description: "在古希臘文化中，波塞冬是執掌海洋、風暴與大地的海神，三叉戟所指之處波瀾壯闊，象徵著澎湃的生命力、直覺與不受羈絆的野性。通過你的選擇可以看到，你是一個情感濃度極高、能量充沛且極具直覺力的人。你不喜歡被條條框框死死束縛，做決定往往遵循內心的潮汐；平時或許沉靜內斂，但一旦觸及你在意的事物或激發了你的熱情，便會爆發出驚人的行動力與感染力。"
+                },
+                "en": {
+                    name: "Poseidon",
+                    enTitle: "POSEIDON · LORD OF ABYSS & TIDES",
+                    quote: "“Fathomless as the cobalt sea on the surface, yet surging beneath with waves capable of shattering mediocrity.”",
+                    description: "In ancient Greek lore, Poseidon is the God of the Sea, Storms, and Earthquakes, symbolizing untamed vitality, deep intuition, and emotional power. Your choices reveal a person of intense emotional depth and untethered spirit. You dislike rigid cages and trust your inner tides when making decisions. Though outwardly calm at times, once your passion is awakened or your core values are touched, you unleash unstoppable momentum."
+                },
+                "ja": {
+                    name: "ポセイドン",
+                    enTitle: "POSEIDON · 深海と潮汐の主",
+                    quote: "「表面は紺碧の海のように深く静かでありながら、内には凡庸を打ち砕く大波と激しい情熱を秘める者。」",
+                    description: "古代ギリシャにおいてポセイドンは海洋と嵐を司る神であり、圧倒的な生命力、直感力、そして束縛されない野性の象徴です。あなたの選択からは、非常に濃密な感情エネルギーと鋭い直感力がうかがえます。窮屈な枠組みに縛られることを嫌い、内なる潮の満ち引きに従って決断を下します。普段は穏やかでも、ひとたび情熱に火がつけば周囲を圧倒する行動力を発揮します。"
+                }
+            },
+            demeter: {
+                id: "demeter",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><line x1="32" y1="14" x2="32" y2="52" stroke-linecap="round"/><path d="M32 20c-6-4-10 0-8 6 4 0 8-2 8-6zM32 20c6-4 10 0 8 6-4 0-8-2-8-6z"/><path d="M32 30c-7-4-11 0-9 7 5 0 9-3 9-7zM32 30c7-4 11 0 9 7-5 0-9-3-9-7z"/><path d="M32 40c-6-3-10 1-8 6 4 0 8-2 8-6zM32 40c6-3 10 1 8 6-4 0-8-2-8-6z"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><line x1="32" y1="14" x2="32" y2="52"/><path d="M32 22c-6-4-10 0-8 6 4 0 8-2 8-6zM32 22c6-4 10 0 8 6-4 0-8-2-8-6z"/><path d="M32 35c-7-4-11 0-9 7 5 0 9-3 9-7zM32 35c7-4 11 0 9 7-5 0-9-3-9-7z"/></svg>`,
+                "zh-CN": {
+                    name: "得墨忒耳",
+                    enTitle: "DEMETER · 丰饶与四季之神",
+                    quote: "“如大地般温厚而充满生机，在静水流深的陪伴中滋养万物，用最踏实的温柔托住身边每一颗疲惫的心。”",
+                    description: "在古希腊文化中，得墨忒耳是农业与丰收女神，掌管大地的律动与生命的滋养，象征着无私的关怀、包容力与长久的生命韧性。从你的作答中可以看出，你拥有一种润物细无声的治愈力量。你重视生活的烟火气与内心的安稳，在人际交往中极富同理心与耐心，总是习惯照顾他人的感受与实际需求。你的温柔并非软弱，而是一种如大地般厚重、能给人带来深层安全感的力量。"
+                },
+                "zh-TW": {
+                    name: "得墨忒耳",
+                    enTitle: "DEMETER · 豐饒與四季之神",
+                    quote: "「如大地般溫厚而充滿生機，在靜水流深的陪伴中滋養萬物，用最踏實的溫柔托住身邊每一顆疲憊的心。」",
+                    description: "在古希臘文化中，得墨忒耳是農業與豐收女神，掌管大地的律動與生命的滋養，象徵著無私的關懷、包容力與長久的生命韌性。從你的作答中可以看出，你擁有一種潤物細無聲的治癒力量。你重視生活的煙火氣與內心的安穩，在人際交往中極富同理心與耐心，總是習慣照顧他人的感受與實際需求。你的溫柔並非軟弱，而是一種如大地般厚重、能給人帶來深層安全感的力量。"
+                },
+                "en": {
+                    name: "Demeter",
+                    enTitle: "DEMETER · GODDESS OF HARVEST & SEASONS",
+                    quote: "“Warm and life-giving as the fertile earth, nurturing weary hearts with quiet devotion and grounded grace.”",
+                    description: "In ancient Greek tradition, Demeter is the Goddess of the Harvest and Earth's cycles, symbolizing nurturing care, resilience, and quiet abundance. Your choices highlight a deeply restorative presence. You value authenticity, emotional steadiness, and genuine human warmth, naturally tending to the needs and feelings of those around you. Your gentleness is never fragility—it is the enduring strength of the earth that holds everything together."
+                },
+                "ja": {
+                    name: "デメテル",
+                    enTitle: "DEMETER · 豊穣と四季の女神",
+                    quote: "「大地のように温かく生命力に満ち、静かな寄り添いで万物を育み、疲れた心を優しく支える存在。」",
+                    description: "古代ギリシャにおいてデメテルは豊穣と大地の恵みを司る女神であり、無償の慈愛、包容力、そして粘り強い生命力の象徴です。あなたの回答からは、周囲の心を静かに癒やす温かな力が感じられます。日々の穏やかな営みや心の安らぎを大切にし、高い共感力と忍耐強さで他者の気持ちに寄り添います。その優しさは弱さではなく、大地のように揺るぎない安心感を与える強さです。"
+                }
+            },
+            athena: {
+                id: "athena",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><path d="M32 10L16 18v14c0 11.5 6.8 21.8 16 26 9.2-4.2 16-14.5 16-26V18L32 10z" fill="rgba(212,175,55,0.18)"/><circle cx="32" cy="30" r="6"/><path d="M26 24l-3-4M38 24l3-4" stroke-linecap="round"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><path d="M32 10L16 18v14c0 11.5 6.8 21.8 16 26 9.2-4.2 16-14.5 16-26V18L32 10z"/><circle cx="32" cy="30" r="5"/></svg>`,
+                "zh-CN": {
+                    name: "雅典娜",
+                    enTitle: "ATHENA · 智慧与战略之神",
+                    quote: "“在喧嚣的迷雾中永远保持清醒的眸光，以理性的经纬编织秩序，用从容的谋略化解每一次风暴。”",
+                    description: "在古希腊文化中，雅典娜是智慧、战略与手工艺的守护神，披甲执矛却从不嗜血，象征着冷静的理智、卓越的洞察力与文明的秩序。你的作答呈现出高度的理性自觉与结构化思维。面对突发危机或情绪冲突时，你极少被慌乱裹挟，而是习惯迅速抽离情绪、拆解问题本质并制定最优解。你独立、自持且追求卓越，既能独当一面，也懂得用智慧而非蛮力赢得尊重。"
+                },
+                "zh-TW": {
+                    name: "雅典娜",
+                    enTitle: "ATHENA · 智慧與戰略之神",
+                    quote: "「在喧囂的迷霧中永遠保持清醒的眸光，以理性的經緯編織秩序，用從容的謀略化解每一次風暴。」",
+                    description: "在古希臘文化中，雅典娜是智慧、戰略與手工藝的守護神，披甲執矛卻從不嗜血，象徵著冷靜的理智、卓越的洞察力與文明的秩序。你的作答呈現出高度的理性自覺與結構化思維。面對突發危機或情緒衝突時，你極少被慌亂裹挾，而是習慣迅速抽離情緒、拆解問題本質並制定最優解。你獨立、自持且追求卓越，既能獨當一面，也懂得用智慧而非蠻力贏得尊重。"
+                },
+                "en": {
+                    name: "Athena",
+                    enTitle: "ATHENA · GODDESS OF WISDOM & STRATEGY",
+                    quote: "“Keeping a lucid gaze amid the fog of clamor, weaving order with reason and calming storms through foresight.”",
+                    description: "In ancient Greek mythology, Athena is the Goddess of Wisdom, Strategy, and Craft—armored yet never ruled by blind fury, embodying clarity and discernment. Your responses demonstrate remarkable self-possession and structured thinking. When crises or conflicts arise, you step back from emotional turbulence, dissect the root cause, and craft the wisest solution. Independent and principled, you earn respect through insight rather than brute force."
+                },
+                "ja": {
+                    name: "アテナ",
+                    enTitle: "ATHENA · 知恵と戦略の女神",
+                    quote: "「喧騒の霧の中でも常に澄み切った瞳を保ち、理性の経糸で秩序を編み、冷静な知略で嵐を鎮める者。」",
+                    description: "古代ギリシャにおいてアテナは知恵・戦略・工芸の守護神であり、冷静な理性、卓越した洞察力、そして秩序の象徴です。あなたの回答には高度な理性と論理的思考力が表れています。突発的な危機や対立に直面しても感情に流されることなく、問題の本質を見抜いて最善の解決策を導き出します。自立心が強く、力任せではなく知性によって周囲の尊敬を集める存在です。"
+                }
+            },
+            apollo: {
+                id: "apollo",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><circle cx="32" cy="32" r="11" fill="rgba(212,175,55,0.22)"/><path d="M32 8v7M32 49v7M8 32h7M49 32h7M15 15l5 5M44 44l5 5M49 15l-5 5M20 44l-5 5" stroke-linecap="round"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><circle cx="32" cy="32" r="10"/><path d="M32 8v7M32 49v7M8 32h7M49 32h7M15 15l5 5M44 44l5 5M49 15l-5 5M20 44l-5 5"/></svg>`,
+                "zh-CN": {
+                    name: "阿波罗",
+                    enTitle: "APOLLO · 光明与诗琴之神",
+                    quote: "“如正午爱琴海上的金色阳光，既拥有拨动琴弦的浪漫诗意，也具备洞穿迷雾的明澈与坦荡。”",
+                    description: "在古希腊文化中，阿波罗是光明、音乐、预言与理性的神祇，手持金色里拉琴与银弓，象征着才华、审美格调与向阳而生的生命姿态。从你的选择中可以看出，你兼具感性的审美追求与理性的分寸感。你热爱生活中有质感的美好事物，在人群中往往自带温和而明亮的气场，善于用恰到好处的表达抚慰或鼓舞他人，同时内心保有对真理与自我成长的清晰向往。"
+                },
+                "zh-TW": {
+                    name: "阿波羅",
+                    enTitle: "APOLLO · 光明與詩琴之神",
+                    quote: "「如正午愛琴海上的金色陽光，既擁有撥動琴弦的浪漫詩意，也具備洞穿迷霧的明澈與坦蕩。」",
+                    description: "在古希臘文化中，阿波羅是光明、音樂、預言與理性的神祇，手持金色里拉琴與銀弓，象徵著才華、審美格調與向陽而生的生命姿態。從你的選擇中可以看出，你兼具感性的審美追求與理性的分寸感。你熱愛生活中有質感的美好事物，在人群中往往自帶溫和而明亮的氣場，善於用恰到好處的表達撫慰或鼓舞他人，同時內心保有對真理與自我成長的清晰嚮往。"
+                },
+                "en": {
+                    name: "Apollo",
+                    enTitle: "APOLLO · GOD OF LIGHT & LYRE",
+                    quote: "“Like golden noon sunlight over the Aegean, blending poetic grace with crystal-clear candor and harmony.”",
+                    description: "In ancient Greek tradition, Apollo is the God of Light, Music, Prophecy, and Harmony, symbolizing artistic grace, clarity, and radiant vitality. Your choices show a rare balance between refined aesthetic sensibility and poised rationality. You appreciate beauty and depth in everyday life, naturally radiating warmth and clarity in social circles while uplifting others through thoughtful expression."
+                },
+                "ja": {
+                    name: "アポロン",
+                    enTitle: "APOLLO · 光明と竪琴の神",
+                    quote: "「真昼のエーゲ海に降り注ぐ黄金の陽光のように、琴を奏でる詩情と霧を貫く明晰さを併せ持つ者。」",
+                    description: "古代ギリシャにおいてアポロンは光明・音楽・予言・理性を司る神であり、芸術的センスと調和、そして希望の象徴です。あなたの選択からは、繊細な美意識と知的なバランス感覚が感じられます。洗練された美しいものを愛し、周囲を明るく照らす穏やかな存在感を放ちます。適切な言葉で人を励まし、常に真理と自己成長を追求する輝きを持っています。"
+                }
+            },
+            artemis: {
+                id: "artemis",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><path d="M38 12A20 20 0 1 0 50 44 16 16 0 1 1 38 12z" fill="rgba(212,175,55,0.22)"/><path d="M44 16l2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4z" fill="#E5C975"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><path d="M38 12A20 20 0 1 0 50 44 16 16 0 1 1 38 12z"/></svg>`,
+                "zh-CN": {
+                    name: "阿耳忒弥斯",
+                    enTitle: "ARTEMIS · 皎月与荒野之神",
+                    quote: "“属于清冷月光与无垠森林的独行者，忠于内心的纯粹节奏，从不为迎合世俗而收敛野性与锋芒。”",
+                    description: "在古希腊文化中，阿耳忒弥斯是狩猎、荒野与新月女神，手持银弓穿梭于山林之间，象征着纯粹的独立精神、敏锐的直觉与对自由的绝对捍卫。你的回答透露出极强的精神独立性与边界意识。相比于繁杂无效的社交应酬，你更享受高质量的独处或与极少数同频者的深度交流。你目标感清晰、直觉敏锐，面对不公与冒犯会毫不犹豫地保护自己与弱者，活得飒爽而通透。"
+                },
+                "zh-TW": {
+                    name: "阿耳忒彌斯",
+                    enTitle: "ARTEMIS · 皎月與荒野之神",
+                    quote: "「屬於清冷月光與無垠森林的獨行者，忠於內心的純粹節奏，從不為迎合世俗而收斂野性與鋒芒。」",
+                    description: "在古希臘文化中，阿耳忒彌斯是狩獵、荒野與新月女神，手持銀弓穿梭於山林之間，象徵著純粹的獨立精神、敏銳的直覺與對自由的絕對捍衛。你的回答透露出極強的精神獨立性與邊界意識。相比於繁雜無效的社交應酬，你更享受高質量的獨處或與極少數同頻者的深度交流。你目標感清晰、直覺敏銳，面對不公與冒犯會毫不猶豫地保護自己與弱者，活得颯爽而通透。"
+                },
+                "en": {
+                    name: "Artemis",
+                    enTitle: "ARTEMIS · GODDESS OF MOON & WILDERNESS",
+                    quote: "“A solitary wanderer of silver moonlight and untamed forests, loyal to your own rhythm and unbent by convention.”",
+                    description: "In ancient Greek lore, Artemis is the Goddess of the Hunt, Wilderness, and Crescent Moon, embodying fierce independence, keen intuition, and uncompromising freedom. Your answers reveal strong autonomy and crystal-clear boundaries. Rather than draining small talk, you prize meaningful solitude and deep connection with a chosen few—living with focus, integrity, and quiet courage."
+                },
+                "ja": {
+                    name: "アルテミス",
+                    enTitle: "ARTEMIS · 皎月と荒野の女神",
+                    quote: "「澄んだ月光と広大な森に属する孤高の旅人。自らの純粋なリズムに忠実で、世俗に迎合しない自由の魂。」",
+                    description: "古代ギリシャにおいてアルテミスは狩猟・荒野・新月を司る女神であり、純粋な自立心、鋭い直感、そして自由への揺るぎない意志の象徴です。あなたの回答からは、強い精神的独立性と明確な自己境界がうかがえます。表面的な付き合いよりも質の高い一人の時間や深い信頼関係を大切にし、目標に向かって真っ直ぐに生きる凛とした強さを持っています。"
+                }
+            },
+            ares: {
+                id: "ares",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><path d="M16 48L48 16M40 16h8v8M16 16l32 32M16 24v-8h8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="9" fill="rgba(212,175,55,0.2)"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><path d="M16 48L48 16M40 16h8v8M16 16l32 32M16 24v-8h8"/></svg>`,
+                "zh-CN": {
+                    name: "阿瑞斯",
+                    enTitle: "ARES · 烈焰与无畏之神",
+                    quote: "“血管里流淌着永不冷却的滚烫热血，面对阻碍从不退缩半步，以最赤诚的勇气直面人生的每一次交锋。”",
+                    description: "在古希腊文化中，阿瑞斯是象征勇气、力量与直面冲突的战神，代表着最原始的生命冲动、坦率与一往无前的果敢。从你的选择中可以看出，你是一个极其坦荡、痛快且行动力惊人的人。你厌恶虚伪的客套与无休止的拖延，遇到问题习惯正面迎击、当场解决。你重情重义，在朋友陷入困境时往往第一个挺身而出，这份炽热与直接正是你最迷人的人格底色。"
+                },
+                "zh-TW": {
+                    name: "阿瑞斯",
+                    enTitle: "ARES · 烈焰與無畏之神",
+                    quote: "「血管裡流淌著永不冷卻的滾燙熱血，面對阻礙從不退縮半步，以最赤誠的勇氣直面人生的每一次交鋒。」",
+                    description: "在古希臘文化中，阿瑞斯是象徵勇氣、力量與直面衝突的戰神，代表著最原始的生命衝動、坦率與一往無前的果敢。從你的選擇中可以看出，你是一個极其坦蕩、痛快且行動力驚人的人。你厭惡虛偽的客套與無休止的拖延，遇到問題習慣正面迎擊、當場解決。你重情重義，在朋友陷入困境時往往第一個挺身而出，這份熾熱與直接正是你最迷人的人格底色。"
+                },
+                "en": {
+                    name: "Ares",
+                    enTitle: "ARES · GOD OF FLAME & VALOR",
+                    quote: "“With uncooling fire coursing through your veins, you never flinch before obstacles, meeting every trial head-on.”",
+                    description: "In ancient Greek culture, Ares is the God of Courage, Strength, and Direct Action, symbolizing raw vitality, candor, and fearless momentum. Your choices reveal a candid, decisive, and action-oriented spirit. You despise hollow pretense and endless hesitation, preferring to confront challenges directly and resolve them swiftly. Fiercely loyal, you are always the first to stand up for those you care about."
+                },
+                "ja": {
+                    name: "アレス",
+                    enTitle: "ARES · 烈火と無畏の戦神",
+                    quote: "「決して冷めることのない熱い血潮を宿し、いかなる障壁にも一歩も退かず、真っ直ぐな勇気で立ち向かう者。」",
+                    description: "古代ギリシャにおいてアレスは勇気・力・突破力を司る神であり、率直さと恐れを知らない行動力の象徴です。あなたの選択からは、裏表のない真っ直ぐな性格と驚くべき決断力が表れています。建前や先延ばしを嫌い、困難には正面から立ち向かって切り開いていきます。情に厚く、仲間が窮地に陥ったときには真っ先に駆けつける熱い心の持ち主です。"
+                }
+            },
+            aphrodite: {
+                id: "aphrodite",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><path d="M32 50C18 42 12 31 12 22c0-5 4-9 9-9 4.5 0 8.5 3 11 7 2.5-4 6.5-7 11-7 5 0 9 4 9 9 0 9-6 20-20 28z" fill="rgba(212,175,55,0.22)"/><circle cx="32" cy="27" r="4"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><path d="M32 50C18 42 12 31 12 22c0-5 4-9 9-9 4.5 0 8.5 3 11 7 2.5-4 6.5-7 11-7 5 0 9 4 9 9 0 9-6 20-20 28z"/></svg>`,
+                "zh-CN": {
+                    name: "阿佛洛狄忒",
+                    enTitle: "APHRODITE · 爱欲与美之女神",
+                    quote: "“诞生于爱琴海珍珠般的白沫之中，以细腻入微的共情力感知万物之美，让每一次相遇都泛起温柔的涟漪。”",
+                    description: "在古希腊文化中，阿佛洛狄忒是爱、美与魅力的女神，象征着情感的联结、感官的敏锐以及对美好事物的天然向往。你的回答展现出极高的情商与共情天赋。你能敏锐捕捉到他人未曾说出口的情绪波动，擅长营造温暖、愉悦的相处氛围。你珍视人与人之间的真心连接，也懂得欣赏生活中的浪漫与美感，这种温柔而富有生命力的感染力，让你总能成为周围人情感上的慰藉。"
+                },
+                "zh-TW": {
+                    name: "阿佛洛狄忒",
+                    enTitle: "APHRODITE · 愛欲與美之女神",
+                    quote: "「誕生於愛琴海珍珠般的白沫之中，以細膩入微的共情力感知萬物之美，讓每一次相遇都泛起溫柔的漣漪。」",
+                    description: "在古希臘文化中，阿佛洛狄忒是愛、美與魅力的女神，象徵著情感的聯結、感官的敏銳以及對美好事物的天然嚮往。你的回答展現出極高的情商與共情天賦。你能敏銳捕捉到他人未曾說出口的情緒波動，擅長營造溫暖、愉悅的相處氛圍。你珍視人與人之間的真心連接，也懂得欣賞生活中的浪漫與美感，這種溫柔而富有生命力的感染力，讓你總能成為周圍人情感上的慰藉。"
+                },
+                "en": {
+                    name: "Aphrodite",
+                    enTitle: "APHRODITE · GODDESS OF LOVE & BEAUTY",
+                    quote: "“Born from pearlescent Aegean seafoam, perceiving beauty in all things and turning every encounter into gentle resonance.”",
+                    description: "In ancient Greek tradition, Aphrodite is the Goddess of Love, Beauty, and Grace, symbolizing emotional connection, sensory sensitivity, and magnetic warmth. Your choices highlight remarkable emotional intelligence and empathy. You effortlessly sense unspoken feelings, cultivate welcoming spaces, and cherish authentic human bonds—becoming a source of comfort and inspiration to those around you."
+                },
+                "ja": {
+                    name: "アフロディテ",
+                    enTitle: "APHRODITE · 愛と美の女神",
+                    quote: "「エーゲ海の真珠のような白波から生まれ、繊細な共感力で万物の美を捉え、出会いに優しい波紋を広げる者。」",
+                    description: "古代ギリシャにおいてアフロディテは愛・美・魅力を司る女神であり、心の結びつきと豊かな感性の象徴です。あなたの回答には極めて高い共感力と情緒的知性が表れています。言葉にならない相手の感情の機微を敏感に察知し、温かく心地よい空気を作り出すことができます。人との真心のつながりと日常の美しさを大切にする、周囲の癒やしとなる存在です。"
+                }
+            },
+            hephaestus: {
+                id: "hephaestus",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><path d="M16 36h32l-4 12H20l-4-12z" fill="rgba(212,175,55,0.22)" stroke-linejoin="round"/><path d="M32 12c-5 7-8 11-8 16a8 8 0 0 0 16 0c0-5-3-9-8-16z"/><line x1="14" y1="52" x2="50" y2="52" stroke-linecap="round"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><path d="M16 36h32l-4 12H20l-4-12z"/><path d="M32 12c-5 7-8 11-8 16a8 8 0 0 0 16 0c0-5-3-9-8-16z"/></svg>`,
+                "zh-CN": {
+                    name: "赫淮斯托斯",
+                    enTitle: "HEPHAESTUS · 圣火与匠心之神",
+                    quote: "“于静默的熔炉旁千锤百炼，不慕虚浮的掌声，只愿将全部专注倾注于手中每一件经得起时间检验的作品。”",
+                    description: "在古希腊文化中，赫淮斯托斯是火焰与锻造之神，奥林匹斯所有神殿与神器的缔造者，象征着精湛的技艺、沉稳的耐心与务实的创造力。从你的作答中可以看出，你是一个内心极其笃定、脚踏实地的实干家。你不喜欢浮夸的空谈，更相信双手与时间积累出的硬实力。在面对复杂任务时，你能沉下心来打磨每一个细节，一旦投入所热爱的领域，便能展现出令人惊叹的专注力与可靠性。"
+                },
+                "zh-TW": {
+                    name: "赫淮斯托斯",
+                    enTitle: "HEPHAESTUS · 聖火與匠心之神",
+                    quote: "「於靜默的熔爐旁千錘百鍊，不慕虛浮的掌聲，只願將全部專注傾注於手中每一件經得起時間檢驗的作品。」",
+                    description: "在古希臘文化中，赫淮斯托斯是火焰與鍛造之神，奧林匹斯所有神殿與神器的締造者，象徵著精湛的技藝、沉穩的耐心與務實的創造力。從你的作答中可以看出，你是一個內心極其篤定、腳踏實地的實幹家。你不喜歡浮誇的空談，更相信雙手與時間積累出的硬實力。在面對複雜任務時，你能沉下心來打磨每一個細節，一旦投入所熱愛的領域，便能展現出令人驚歎的專注力與可靠性。"
+                },
+                "en": {
+                    name: "Hephaestus",
+                    enTitle: "HEPHAESTUS · GOD OF FORGE & CRAFTSMANSHIP",
+                    quote: "“Tempering mastery beside a quiet furnace, indifferent to hollow applause, pouring soul into works that endure time.”",
+                    description: "In ancient Greek culture, Hephaestus is the God of Fire and Craftsmanship, architect of Olympus's greatest wonders, symbolizing patience, skill, and grounded creation. Your answers reveal a deeply steady, pragmatic builder who values substance over empty words. When tackling complex challenges, you immerse yourself in perfecting every detail—achieving extraordinary mastery and reliability in whatever you love."
+                },
+                "ja": {
+                    name: "ヘファイストス",
+                    enTitle: "HEPHAESTUS · 聖火と匠の神",
+                    quote: "「静かな炉の傍らで千の槌を振るい、虚飾の喝采を求めず、時の試練に耐えうる作品に全霊を注ぐ者。」",
+                    description: "古代ギリシャにおいてヘファイストスは炎と鍛冶を司る神であり、卓越した技術、忍耐力、そして誠実な創造力の象徴です。あなたの回答からは、地に足のついた揺るぎない職人気質が感じられます。口先だけの誇張を嫌い、自らの手と時間で積み上げた確かな実力を信じます。好きな分野に打ち込むとき、驚くべき集中力と信頼性を発揮する実力者です。"
+                }
+            },
+            hermes: {
+                id: "hermes",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><line x1="32" y1="12" x2="32" y2="52" stroke-linecap="round"/><path d="M22 22c-6-4-10-2-12 2 4 2 8 2 12 0M42 22c6-4 10-2 12 2-4 2-8 2-12 0" stroke-linecap="round"/><path d="M25 28c0 5 14 5 14 10s-14 5-14 10" stroke-linecap="round"/><circle cx="32" cy="12" r="3" fill="#E5C975"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><line x1="32" y1="12" x2="32" y2="52"/><path d="M22 22c-6-4-10-2-12 2 4 2 8 2 12 0M42 22c6-4 10-2 12 2-4 2-8 2-12 0"/><path d="M25 30c0 5 14 5 14 10s-14 5-14 10"/></svg>`,
+                "zh-CN": {
+                    name: "赫尔墨斯",
+                    enTitle: "HERMES · 疾风与机智之神",
+                    quote: "“脚踏飞翼穿梭于天地边界的灵动旅人，以幽默化解沉闷，用敏锐的好奇心捕捉世界每一道新鲜的微光。”",
+                    description: "在古希腊文化中，赫尔墨斯是神使、旅人与商业之神，以机智、敏捷和善于沟通闻名，象征着灵动的思维、适应力与打破隔阂的桥梁。你的选择显示出你拥有极高的思维敏捷度与社交弹性。无论是陌生环境还是突发状况，你都能迅速找到破局的切入点，用幽默或巧妙的沟通化解尴尬。你对新鲜事物永远充满好奇，讨厌一成不变的死板生活，是人群中最灵动、最富有创意的灵魂。"
+                },
+                "zh-TW": {
+                    name: "赫爾墨斯",
+                    enTitle: "HERMES · 疾風與機智之神",
+                    quote: "「腳踏飛翼穿梭於天地邊界的靈動旅人，以幽默化解沉悶，用敏銳的好奇心捕捉世界每一道新鮮的微光。」",
+                    description: "在古希臘文化中，赫爾墨斯是神使、旅人與商業之神，以機智、敏捷和善於溝通聞名，象徵著靈動的思維、適應力與打破隔閡的橋樑。你的選擇顯示出你擁有極高的思維敏捷度與社交彈性。無論是陌生環境還是突發狀況，你都能迅速找到破局的切入點，用幽默或巧妙的溝通化解尷尬。你對新鮮事物永遠充滿好奇，討厭一成不變的死板生活，是人群中最靈動、最富有創意的靈魂。"
+                },
+                "en": {
+                    name: "Hermes",
+                    enTitle: "HERMES · GOD OF SWIFT WIND & WIT",
+                    quote: "“A winged traveler crossing every boundary, dissolving dullness with wit and catching every fresh spark of wonder.”",
+                    description: "In ancient Greek lore, Hermes is the Messenger God of Travelers, Wit, and Exchange, symbolizing mental agility, adaptability, and connection. Your choices reflect quick intellect and effortless social versatility. In unfamiliar settings or sudden twists, you swiftly spot clever paths forward and diffuse tension with humor—ever curious, inventive, and allergic to stagnation."
+                },
+                "ja": {
+                    name: "ヘルメス",
+                    enTitle: "HERMES · 疾風と機知の神",
+                    quote: "「翼ある靴で世界の境界を駆け抜ける旅人。ユーモアで停滞を解きほぐし、鋭い好奇心で新しい光を捉える者。」",
+                    description: "古代ギリシャにおいてヘルメスは伝令・旅人・商業を司る神であり、機知、柔軟な思考、そして人と世界をつなぐ架け橋の象徴です。あなたの選択からは、抜群の頭の回転の速さと適応力がうかがえます。未知の環境や予期せぬ事態でも瞬時に突破口を見つけ、軽やかなコミュニケーションで場を和ませる、好奇心と創造性に満ちた自由な魂です。"
+                }
+            },
+            dionysus: {
+                id: "dionysus",
+                svg: `<svg width="54" height="54" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="1.8"><path d="M20 14h24l-3 16c-1 6-5 10-9 10s-8-4-9-10l-3-16z" fill="rgba(212,175,55,0.22)"/><line x1="32" y1="40" x2="32" y2="52" stroke-linecap="round"/><line x1="22" y1="52" x2="42" y2="52" stroke-linecap="round"/><circle cx="27" cy="22" r="2" fill="#E5C975"/><circle cx="35" cy="25" r="2" fill="#E5C975"/></svg>`,
+                miniSvg: `<svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="#E5C975" stroke-width="2.5"><path d="M20 14h24l-3 16c-1 6-5 10-9 10s-8-4-9-10l-3-16z"/><line x1="32" y1="40" x2="32" y2="52"/><line x1="22" y1="52" x2="42" y2="52"/></svg>`,
+                "zh-CN": {
+                    name: "狄俄尼索斯",
+                    enTitle: "DIONYSUS · 葡萄藤与狂欢之神",
+                    quote: "“在微醺的星夜下打破理性的枷锁，以炽热的真性情拥抱生命的每一刻尽兴，活成一首自由不羁的散文诗。”",
+                    description: "在古希腊文化中，狄俄尼索斯是葡萄酒、戏剧与狂欢之神，象征着打破常规的创造力、对当下体验的极致投入以及灵魂的解放。从你的选择中可以看出，你拥有一颗拒绝被平庸驯化的自由灵魂。你极度看重内心的真实体验与情绪共鸣，讨厌虚伪的繁文缛节，懂得在繁忙的生活中为自己创造快乐与仪式感。你感性、浪漫且富有艺术灵气，总能带领身边人放下包袱、感受活在当下的纯粹喜悦。"
+                },
+                "zh-TW": {
+                    name: "狄俄尼索斯",
+                    enTitle: "DIONYSUS · 葡萄藤與狂歡之神",
+                    quote: "「在微醺的星夜下打破理性的枷鎖，以熾熱的真性情擁抱生命的每一刻盡興，活成一首自由不羈的散文詩。」",
+                    description: "在古希臘文化中，狄俄尼索斯是葡萄酒、戲劇與狂歡之神，象徵著打破常規的創造力、對當下體驗的極致投入以及靈魂的解放。從你的選擇中可以看出，你擁有一顆拒絕被平庸馴化的自由靈魂。你極度看重內心的真實體驗與情緒共鳴，討厭虛偽的繁文縟節，懂得在繁忙的生活中為自己創造快樂與儀式感。你感性、浪漫且富有藝術靈氣，總能帶領身邊人放下包袱、感受活在當下的純粹喜悅。"
+                },
+                "en": {
+                    name: "Dionysus",
+                    enTitle: "DIONYSUS · GOD OF VINE & ECSTASY",
+                    quote: "“Shattering rigid chains beneath starlit nights, embracing every vivid moment with untamed authenticity and poetic joy.”",
+                    description: "In ancient Greek tradition, Dionysus is the God of Wine, Theater, and Liberation, symbolizing boundary-breaking creativity and wholehearted immersion in the present. Your choices reveal a free spirit that refuses to be tamed by dull routine. You prize genuine emotion over stiff formalities, infusing life with spontaneity, artistic flair, and the contagious joy of truly living in the moment."
+                },
+                "ja": {
+                    name: "ディオニュソス",
+                    enTitle: "DIONYSUS · 葡萄と陶酔の神",
+                    quote: "「星降る夜に理性の鎖を解き放ち、熱い真心のままに人生の一瞬一瞬を味わい尽くす、自由奔放な散文詩のような魂。」",
+                    description: "古代ギリシャにおいてディオニュソスは葡萄酒・演劇・解放を司る神であり、常識を打ち破る創造性と「今この瞬間」を生き切る生命力の象徴です。あなたの選択からは、退屈な日常に飼い慣らされない自由な魂が感じられます。形式的な建前よりも心の底からの感動と共鳴を大切にし、周囲の人々にも肩の荷を下ろして人生を楽しむ喜びを分かち合う芸術的な魅力を持っています。"
+                }
+            }
+        };
+
+        /* ============================================================================
+           3. 24道高新意题库（全四语完整对照：奇幻超现实意象 + 哲学辩证格言）
+           ============================================================================ */
+        const QUESTIONS = [
+            {
+                weights: [{ athena: 2, hera: 1 }, { apollo: 2, demeter: 1 }, { hermes: 2, artemis: 1 }, { dionysus: 2, aphrodite: 1 }],
+                "zh-CN": {
+                    cat: "奇幻意象",
+                    q: "1. 午夜时分，你误入一座没有钟表的旧物典当行，老掌柜允许你用一段“无关紧要的过往”换取一件奇物，你会选？",
+                    opts: [
+                        "一枚能看穿他人谎言与真实意图的单片水晶镜",
+                        "一盏无论走入多深迷雾都不会熄灭的青铜提灯",
+                        "一双踏上去便能瞬间抵达世界任何角落的飞翼短靴",
+                        "一只永远斟满琼浆、能让人瞬间忘却一切枷锁的银酒杯"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "奇幻意象",
+                    q: "1. 午夜時分，你誤入一座沒有鐘錶的舊物典當行，老掌櫃允許你用一段「無關緊要的過往」換取一件奇物，你會選？",
+                    opts: [
+                        "一枚能看穿他人謊言與真實意圖的單片水晶鏡",
+                        "一盞無論走入多深迷霧都不會熄滅的青銅提燈",
+                        "一雙踏上去便能瞬間抵達世界任何角落的飛翼短靴",
+                        "一隻永遠斟滿瓊漿、能讓人瞬間忘卻一切枷鎖的銀酒杯"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "1. At midnight, you wander into a clockless pawnshop where the keeper offers a relic in exchange for a trivial memory. Which do you choose?",
+                    opts: [
+                        "A crystal monocle that sees straight through deception and hidden motives",
+                        "A bronze lantern whose flame never dies, no matter how thick the fog",
+                        "Winged boots capable of carrying you instantly to any corner of the earth",
+                        "A silver chalice eternally brimming with nectar that dissolves all worldly chains"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "1. 真夜中、時計のない古物商に迷い込んだあなた。店主は「些細な過去の記憶」と引き換えに不思議な品を一つ譲ると言います。どれを選びますか？",
+                    opts: [
+                        "他人の嘘や真の意図を見抜く片眼鏡の水晶レンズ",
+                        "どれほど深い霧の中でも決して消えない青銅の提灯",
+                        "履けば世界中のどこへでも一瞬で辿り着ける翼の短靴",
+                        "常に芳醇な美酒が満たされ、あらゆる束縛を忘れさせる銀の杯"
+                    ]
+                }
+            },
+            {
+                weights: [{ zeus: 2, hera: 1 }, { artemis: 2, ares: 1 }, { hephaestus: 2, athena: 1 }, { dionysus: 2, poseidon: 1 }],
+                "zh-CN": {
+                    cat: "哲学思辨",
+                    q: "2. 刻在古老石碑上的四句人生箴言，哪一句最让你感到灵魂深处的震颤与认同？",
+                    opts: [
+                        "“秩序并非自由的囚笼，而是弱者得以免于恐惧的城墙。”",
+                        "“宁做荒原上迎风独行的孤狼，也不做金丝雀笼中备受宠爱的歌者。”",
+                        "“万物皆有裂痕，而真正的匠人只用沉默与火焰将它锻造成器。”",
+                        "“人生不是用来计算得失的账本，而是一场纵情燃烧的盛大庆典。”"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "哲學思辨",
+                    q: "2. 刻在古老石碑上的四句人生箴言，哪一句最讓你感到靈魂深處的震顫與認同？",
+                    opts: [
+                        "「秩序並非自由的囚籠，而是弱者得以免於恐懼的城牆。」",
+                        "「寧做荒原上迎風獨行的孤狼，也不做金絲雀籠中備受寵愛的歌者。」",
+                        "「萬物皆有裂痕，而真正的匠人只用沉默與火焰將它鍛造成器。」",
+                        "「人生不是用來計算得失的帳本，而是一場縱情燃燒的盛大慶典。」"
+                    ]
+                },
+                "en": {
+                    cat: "Philosophy",
+                    q: "2. Four maxims are carved into an ancient stele. Which one strikes the deepest chord in your soul?",
+                    opts: [
+                        "“Order is not a cage for freedom, but a rampart shielding the vulnerable from fear.”",
+                        "“Better a lone wolf braving the wild wind than a cherished songbird in a gilded cage.”",
+                        "“Everything bears a crack; a true artisan shapes it into strength through silence and fire.”",
+                        "“Life is not a ledger for tallying gains and losses, but a grand festival meant to burn brightly.”"
+                    ]
+                },
+                "ja": {
+                    cat: "哲学の弁証",
+                    q: "2. 古い石碑に刻まれた四つの人生の箴言のうち、あなたの魂の奥底を最も強く揺さぶるのはどれですか？",
+                    opts: [
+                        "「秩序とは自由を奪う檻ではなく、弱き者を恐怖から守る城壁である。」",
+                        "「黄金の籠で愛される歌い鳥になるくらいなら、荒野を独り行く孤高の狼でありたい。」",
+                        "「万物にはひび割れがある。真の職人は沈黙と炎によってそれを器へと鍛え上げる。」",
+                        "「人生は損得を計算する帳簿ではなく、情熱のままに燃やし尽くす盛大な祝祭である。」"
+                    ]
+                }
+            },
+            {
+                weights: [{ zeus: 2, ares: 1 }, { hephaestus: 2, athena: 1 }, { demeter: 2, aphrodite: 1 }, { poseidon: 2, dionysus: 1 }],
+                "zh-CN": {
+                    cat: "奇幻意象",
+                    q: "3. 你乘坐一艘蒸汽飞艇穿越云海，前方突然出现吞噬光线的巨型雷暴漩涡，全船乘客陷入恐慌，你的第一本能是？",
+                    opts: [
+                        "大步走向驾驶舱接过指挥权，稳定人心并下达突围航线指令",
+                        "迅速奔向轮机室检查核心引擎与铆钉，亲手加固受损的船体结构",
+                        "穿过惊慌的人群安抚哭泣的孩童与老人，把救生毯分给最需要的人",
+                        "抓住船舷迎着狂风大笑，甚至为这场大自然的惊心动魄感到莫名兴奋"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "奇幻意象",
+                    q: "3. 你乘坐一艘蒸汽飛艇穿越雲海，前方突然出現吞噬光線的巨型雷暴漩渦，全船乘客陷入恐慌，你的第一本能是？",
+                    opts: [
+                        "大步走向駕駛艙接過指揮權，穩定人心並下達突圍航線指令",
+                        "迅速奔向輪機室檢查核心引擎與鉚釘，親手加固受損的船體結構",
+                        "穿過驚慌的人群安撫哭泣的孩童與老人，把救生毯分給最需要的人",
+                        "抓住船舷迎著狂風大笑，甚至為這場大自然的驚心動魄感到莫名興奮"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "3. Aboard a steam airship crossing a sea of clouds, a light-swallowing thunderstorm vortex erupts ahead and panic spreads. Your first instinct is to:",
+                    opts: [
+                        "Stride to the helm, take command, calm the passengers, and chart a breakout course",
+                        "Rush to the engine room to inspect the core turbines and reinforce the hull bolts",
+                        "Move through the crowd to comfort frightened elders and children with blankets",
+                        "Grip the railing laughing into the gale, thrilled by nature's raw majesty"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "3. 雲海を渡る蒸気飛行船の目の前に巨大な雷雲の渦が現れ、船内がパニックに陥りました。あなたの最初の本能は？",
+                    opts: [
+                        "操舵室へ向かって指揮を執り、人々を落ち着かせて突破ルートを指示する",
+                        "機関室へ駆け込みエンジンとリベットを点検し、損傷した船体を自ら補強する",
+                        "怯える老人や子供たちに寄り添い、毛布を配って不安を和らげる",
+                        "手すりを掴んで暴風に笑い声を上げ、自然の圧倒的な迫力に胸を躍らせる"
+                    ]
+                }
+            },
+            {
+                weights: [{ hera: 2, athena: 1 }, { aphrodite: 2, demeter: 1 }, { ares: 2, artemis: 1 }, { hermes: 2, dionysus: 1 }],
+                "zh-CN": {
+                    cat: "超现实境遇",
+                    q: "4. 在一座永不落幕的假面舞会上，每个人都戴着掩饰身份的面具，唯有你摘下了面具，你希望别人从你眼中看到什么？",
+                    opts: [
+                        "洞悉一切却依然保持优雅克制的高贵与庄严",
+                        "如春风拂过湖面般温柔、让人忍不住想靠近倾诉的爱意",
+                        "毫不掩饰的赤诚与野性，喜欢就是喜欢，厌恶绝不敷衍",
+                        "藏着无数奇思妙想与恶作剧笑意的狡黠灵光"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "超現實境遇",
+                    q: "4. 在一座永不落幕的假面舞會上，每個人都戴著掩飾身份的面具，唯有你摘下了面具，你希望別人從你眼中看到什麼？",
+                    opts: [
+                        "洞悉一切卻依然保持優雅克制的高貴與莊嚴",
+                        "如春風拂過湖面般溫柔、讓人忍不住想靠近傾訴的愛意",
+                        "毫不掩飾的赤誠與野性，喜歡就是喜歡，厭惡絕不敷衍",
+                        "藏著無數奇思妙想與惡作劇笑意的狡黠靈光"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "4. At an endless masquerade where everyone hides behind masks, you alone remove yours. What do you wish others to see in your eyes?",
+                    opts: [
+                        "Regal poise and quiet dignity that sees everything yet remains composed",
+                        "Warmth like a spring breeze over water, inviting people to share their hearts",
+                        "Unfiltered candor and fierce honesty—loving openly and refusing pretense",
+                        "A mischievous spark brimming with wild ideas and playful curiosity"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "4. 誰もが正体を隠す終わらない仮面舞踏会で、あなただけが仮面を外しました。瞳の奥にどんな光を宿していたいですか？",
+                    opts: [
+                        "すべてを見通しながらも優雅さと節度を保つ、気高く荘厳な光",
+                        "湖面を渡る春風のように優しく、思わず心を打ち明けたくなる温かな慈愛",
+                        "好き嫌いを決して誤魔化さない、真っ直ぐで嘘のない野性的な誠実さ",
+                        "無数の奇想天外なアイデアと悪戯っぽい笑みを秘めた知的な煌めき"
+                    ]
+                }
+            },
+            {
+                weights: [{ hera: 2, zeus: 1 }, { artemis: 2, apollo: 1 }, { poseidon: 2, aphrodite: 1 }, { demeter: 2, hephaestus: 1 }],
+                "zh-CN": {
+                    cat: "哲学思辨",
+                    q: "5. 关于“爱与羁绊”的本质，以下四种说法中，哪一种最贴近你内心的信仰？",
+                    opts: [
+                        "“爱是神圣不可亵渎的契约，一旦许下誓言，便要以一生捍卫它的纯粹。”",
+                        "“爱是两棵并肩而立的树，根系在地下相连，树冠却各自拥抱自由的风。”",
+                        "“爱是跨越理智的潮汐，哪怕明知会掀起巨浪，也甘愿纵身跃入深海。”",
+                        "“爱是漫长寒冬里的一炉炭火，不声不响地把对方照顾得妥帖安稳。”"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "哲學思辨",
+                    q: "5. 關於「愛與羈絆」的本質，以下四種說法中，哪一種最貼近你內心的信仰？",
+                    opts: [
+                        "「愛是神聖不可褻瀆的契約，一旦許下誓言，便要以一生捍衛它的純粹。」",
+                        "「愛是兩棵並肩而立的樹，根系在地下相連，樹冠卻各自擁抱自由的風。」",
+                        "「愛是跨越理智的潮汐，哪怕明知會掀起巨浪，也甘願縱身躍入深海。」",
+                        "「愛是漫長寒冬裡的一爐炭火，不聲不響地把對方照顧得妥帖安穩。」"
+                    ]
+                },
+                "en": {
+                    cat: "Philosophy",
+                    q: "5. Regarding the essence of love and human bonds, which statement aligns closest with your inner creed?",
+                    opts: [
+                        "“Love is a sacred covenant; once vowed, it must be guarded with lifelong fidelity.”",
+                        "“Love is two trees standing side by side—roots intertwined below, crowns free in the wind.”",
+                        "“Love is a tide beyond reason; even knowing storms will rise, one leaps willingly into the deep.”",
+                        "“Love is a steady hearth through winter, quietly tending to another's warmth and peace.”"
+                    ]
+                },
+                "ja": {
+                    cat: "哲学の弁証",
+                    q: "5. 「愛と絆」の本質について、次の四つの言葉のうちあなたの信念に最も近いものはどれですか？",
+                    opts: [
+                        "「愛は侵すことのできない神聖な誓約であり、一度結んだなら生涯をかけて守り抜くものだ。」",
+                        "「愛は並び立つ二本の樹のように、地下で根を繋ぎながらも、樹冠はそれぞれ自由な風を抱くものだ。」",
+                        "「愛は理性を超える潮汐であり、大波が立つと知っていても深海へ飛び込む覚悟そのものだ。」",
+                        "「愛は長い冬を照らす暖炉の火のように、言葉少なに相手の暮らしと心を温め続けるものだ。」"
+                    ]
+                }
+            },
+            {
+                weights: [{ athena: 2, hephaestus: 1 }, { aphrodite: 2, apollo: 1 }, { artemis: 2, poseidon: 1 }, { dionysus: 2, hermes: 1 }],
+                "zh-CN": {
+                    cat: "奇幻意象",
+                    q: "6. 森林深处有四扇紧闭的古老大门，门缝里透出截然不同的气息，你最想推开哪一扇？",
+                    opts: [
+                        "镌刻着星象仪的青铜门，门后传来齿轮咬合与真理推演的微响",
+                        "缠绕着玫瑰与常春藤的珍珠门，门后飘出竖琴声与暖阳的花香",
+                        "结满霜花与银色苔藓的冷杉门，门后是寂静无人的雪原与极光",
+                        "涂满斑斓油彩的旋转木门，门后传出欢呼、酒杯碰撞与戏剧独白"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "奇幻意象",
+                    q: "6. 森林深處有四扇緊閉的古老大門，門縫裡透出截然不同的氣息，你最想推開哪一扇？",
+                    opts: [
+                        "鐫刻著星象儀的青銅門，門後傳來齒輪咬合與真理推演的微響",
+                        "纏繞著玫瑰與常春藤的珍珠門，門後飄出豎琴聲與暖陽的花香",
+                        "結滿霜花與銀色苔蘚的冷杉門，門後是寂靜無人的雪原與極光",
+                        "塗滿斑斕油彩的旋轉木門，門後傳出一陣陣歡呼、酒杯碰撞與戲劇獨白"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "6. Deep in an ancient forest stand four sealed doors radiating distinct atmospheres. Which do you push open?",
+                    opts: [
+                        "A bronze door engraved with astrolabes, humming with clockwork gears and deduction",
+                        "A pearl door twined with roses and ivy, drifting with harp melodies and sunlit blooms",
+                        "A silver-mossed fir door opening onto silent snowfields beneath dancing auroras",
+                        "A brightly painted revolving door echoing with laughter, clinking goblets, and theater"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "6. 深い森の奥に四つの古びた扉が閉ざされています。隙間から異なる気配が漏れていますが、どの扉を開けますか？",
+                    opts: [
+                        "天球儀が刻まれた青銅の扉。奥から歯車の噛み合う音と真理を探究する響きが聞こえる",
+                        "薔薇と蔦が絡まる真珠の扉。奥から竪琴の音色と陽だまりの花の香りが漂ってくる",
+                        "霜と銀の苔に覆われたモミの木の扉。奥には誰もいない静寂の雪原とオーロラが広がる",
+                        "色鮮やかな絵具が塗られた回転扉。奥から歓声と杯が触れ合う音、演劇の独白が響く"
+                    ]
+                }
+            },
+            {
+                weights: [{ zeus: 2, hera: 1 }, { apollo: 2, aphrodite: 1 }, { hephaestus: 2, athena: 1 }, { artemis: 2, demeter: 1 }],
+                "zh-CN": {
+                    cat: "超现实境遇",
+                    q: "7. 假如你拥有一座漂浮在云端之上的私人岛屿，你最想如何设计岛上的核心建筑？",
+                    opts: [
+                        "一座俯瞰众生、柱廊恢弘的大理石议事神殿，象征荣耀与秩序",
+                        "一座收藏着全世界绝版乐谱、画作与日光温室的纯白艺术馆",
+                        "一座机关精巧、配有地下熔炉与全套工具的秘密工坊堡垒",
+                        "不建任何围墙与宫殿，保留原始森林、瀑布与随风生长的野花"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "超現實境遇",
+                    q: "7. 假如你擁有一座漂浮在雲端之上的私人島嶼，你最想如何設計島上的核心建築？",
+                    opts: [
+                        "一座俯瞰眾生、柱廊恢弘的大理石議事神殿，象徵榮耀與秩序",
+                        "一座收藏著全世界絕版樂譜、畫作與日光溫室的純白藝術館",
+                        "一座機關精巧、配有地下熔爐與全套工具的秘密工坊堡壘",
+                        "不建任何圍牆與宮殿，保留原始森林、瀑布與隨風生長的野花"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "7. If you owned a private island floating above the clouds, how would you design its centerpiece?",
+                    opts: [
+                        "A grand colonnaded marble council hall overlooking the horizon in majesty and order",
+                        "A sunlit white gallery housing rare musical scores, paintings, and a glass conservatory",
+                        "An ingenious workshop fortress equipped with a subterranean forge and precision tools",
+                        "No walls or palaces at all—only primeval woods, waterfalls, and untamed wildflowers"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "7. 雲の上に浮かぶあなただけの島を手に入れたとしたら、島の中心にどんな空間を造りますか？",
+                    opts: [
+                        "下界を見渡す壮麗な列柱を備えた大理石の議事神殿（栄光と秩序の象徴）",
+                        "世界中の希少な楽譜や絵画、陽光の温室を備えた純白の芸術館",
+                        "精巧な仕掛けと地下の溶鉱炉、あらゆる道具が揃う秘密の工房要塞",
+                        "壁も宮殿も一切建てず、原生林と滝、風に揺れる野の花をそのまま残す"
+                    ]
+                }
+            },
+            {
+                weights: [{ ares: 2, poseidon: 1 }, { athena: 2, zeus: 1 }, { hermes: 2, dionysus: 1 }, { demeter: 2, apollo: 1 }],
+                "zh-CN": {
+                    cat: "哲学思辨",
+                    q: "8. 当面对无法避免的冲突与不公时，你最认同哪种处世哲学？",
+                    opts: [
+                        "“与其在退让中消耗尊严，不如拔剑迎战，用痛快的交锋定出胜负。”",
+                        "“真正的胜利从不在怒火中诞生，而在冷静拆解对手破绽的棋局里。”",
+                        "“世事如棋局局新，何必死磕一城一池？换条赛道照样风生水起。”",
+                        "“以温柔而坚定的力量守护身边人，时间自会让恶意在阳光下消融。”"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "哲學思辨",
+                    q: "8. 當面對無法避免的衝突與不公時，你最認同哪種處世哲學？",
+                    opts: [
+                        "「與其在退讓中消耗尊嚴，不如拔劍迎戰，用痛快的交鋒定出勝負。」",
+                        "「真正的勝利從不在怒火中誕生，而在冷靜拆解對手破綻的棋局裡。」",
+                        "「世事如棋局局新，何必死磕一城一池？換條賽道照樣風生水起。」",
+                        "「以溫柔而堅定的力量守護身邊人，時間自會讓惡意在陽光下消融。」"
+                    ]
+                },
+                "en": {
+                    cat: "Philosophy",
+                    q: "8. When confronting unavoidable conflict or injustice, which philosophy do you endorse most?",
+                    opts: [
+                        "“Rather than eroding dignity in retreat, draw your blade and settle matters cleanly.”",
+                        "“True victory is never born in anger, but on the calm chessboard where flaws are dismantled.”",
+                        "“Life offers endless paths—why obsess over one battleground when you can thrive elsewhere?”",
+                        "“Protect those beside you with gentle resolve; sunlight and time will dissolve malice.”"
+                    ]
+                },
+                "ja": {
+                    cat: "哲学の弁証",
+                    q: "8. 避けられない対立や理不尽に直面したとき、あなたが最も共感する処世術はどれですか？",
+                    opts: [
+                        "「譲歩して尊厳をすり減らすくらいなら、剣を抜いて正面から堂々と勝負をつける。」",
+                        "「真の勝利は怒りからではなく、相手の隙を冷静に読み解く盤上の知略から生まれる。」",
+                        "「世の中は常に新しい局面がある。一つの場所に固執せず、別の道で鮮やかに花開けばいい。」",
+                        "「穏やかだが揺るぎない力で大切な人を守り抜けば、悪意はやがて陽の光に溶けて消える。」"
+                    ]
+                }
+            },
+            {
+                weights: [{ athena: 2, apollo: 1 }, { aphrodite: 2, demeter: 1 }, { poseidon: 2, ares: 1 }, { hermes: 2, artemis: 1 }],
+                "zh-CN": {
+                    cat: "奇幻意象",
+                    q: "9. 一位神秘的旅人递给你一瓶名为“真实之泉”的药水，喝下它能实现一个愿望，但必须付出相应代价，你会选？",
+                    opts: [
+                        "获得洞悉万物规律的绝对智慧，代价是再也无法享受盲目的狂喜",
+                        "拥有让所有人为之倾倒的魅力与共情力，代价是极易感知他人的悲伤",
+                        "获得排山倒海般改变现状的魄力，代价是内心永远无法甘于平淡安逸",
+                        "拥有穿梭于任何规则之外的绝对自由，代价是一生注定做个漂泊的过客"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "奇幻意象",
+                    q: "9. 一位神秘的旅人遞給你一瓶名為「真實之泉」的藥水，喝下它能實現一個願望，但必須付出相應代價，你會選？",
+                    opts: [
+                        "獲得洞悉萬物規律的絕對智慧，代價是再也無法享受盲目的狂喜",
+                        "擁有讓所有人為之傾倒的魅力與共情力，代價是極易感知他人的悲傷",
+                        "獲得排山倒海般改變現狀的魄力，代價是內心永遠無法甘於平淡安逸",
+                        "擁有穿梭於任何規則之外的絕對自由，代價是一生註定做個漂泊的過客"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "9. A mysterious traveler offers a vial called the 'Spring of Truth' that grants one wish at a price. Which bargain do you accept?",
+                    opts: [
+                        "Absolute wisdom to see all patterns—at the cost of never feeling blind euphoria again",
+                        "Irresistible grace and empathy—at the cost of keenly absorbing others' sorrow",
+                        "Tidal power to reshape your reality—at the cost of never resting in quiet complacency",
+                        "Total freedom beyond all rules—at the cost of remaining a lifelong wanderer"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "9. 謎の旅人から「真実の泉」と呼ばれる小瓶を差し出されました。一つ願いが叶う代わりに対価が必要です。どれを選びますか？",
+                    opts: [
+                        "万物の法則を見通す絶対的な知恵を得る代わりに、盲目的な狂喜を二度と味わえなくなる",
+                        "誰もが惹かれる魅力と共感力を得る代わりに、他人の悲しみまで深く感じ取ってしまう",
+                        "現状を覆す圧倒的な突破力を得る代わりに、平凡な安らぎには決して満足できなくなる",
+                        "あらゆる規則の外を駆ける絶対の自由を得る代わりに、生涯さすらいの旅人として生きる"
+                    ]
+                }
+            },
+            {
+                weights: [{ hephaestus: 2, athena: 1 }, { zeus: 2, ares: 1 }, { hermes: 2, dionysus: 1 }, { demeter: 2, aphrodite: 1 }],
+                "zh-CN": {
+                    cat: "超现实境遇",
+                    q: "10. 你走进一座专门拍卖“人类抽象特质”的地下大厅，如果手里的筹码只够拍下一件，你会举牌竞拍？",
+                    opts: [
+                        "【千锤百炼的专注力】——无论外界多喧嚣都能沉心造物的定力",
+                        "【一锤定音的决断力】——在关键十字路口从不内耗、果断拍板的魄力",
+                        "【永不枯竭的少年感】——对世界永远保持好奇与幽默感的灵动",
+                        "【润物无声的治愈力】——让身边每一个疲惫灵魂都能安心停靠的温度"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "超現實境遇",
+                    q: "10. 你走進一座專門拍賣「人類抽象特質」的地下大廳，如果手裡的籌碼只夠拍下一件，你會舉牌競拍？",
+                    opts: [
+                        "【千錘百鍊的專注力】——無論外界多喧囂都能沉心造物的定力",
+                        "【一錘定音的決斷力】——在關鍵十字路口從不內耗、果斷拍板的魄力",
+                        "【永不枯竭的少年感】——對世界永遠保持好奇與幽默感的靈動",
+                        "【潤物無聲的治癒力】——讓身邊每一個疲憊靈魂都能安心停靠的溫度"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "10. In an underground auction house selling abstract human traits, your tokens suffice for only one lot. Which do you bid on?",
+                    opts: [
+                        "[Tempered Focus] — Unshakable concentration to craft beauty amidst any noise",
+                        "[Decisive Resolve] — The boldness to choose at crucial crossroads without overthinking",
+                        "[Unfading Wonder] — Perpetual curiosity, agility, and humor toward the world",
+                        "[Quiet Healing] — A gentle warmth where every weary soul feels safe to rest"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "10. 「人間の抽象的な資質」を競り落とす地下オークション会場で、手持ちのチップで買えるのは一つだけです。どれに入札しますか？",
+                    opts: [
+                        "【千錬百磨の集中力】——どれほど周囲が騒がしくても静かに創造へ没頭できる不動の心",
+                        "【一刀両断の決断力】——人生の重要な岐路で迷いなく舵を切れる潔い胆力",
+                        "【枯れることのない好奇心】——世界に対して常に新鮮な驚きとユーモアを抱く軽やかさ",
+                        "【静かに心を癒やす温もり】——疲れた魂が安心して羽を休められる深い包容力"
+                    ]
+                }
+            },
+            {
+                weights: [{ hephaestus: 2, apollo: 1 }, { dionysus: 2, aphrodite: 1 }, { zeus: 2, hera: 1 }, { artemis: 2, poseidon: 1 }],
+                "zh-CN": {
+                    cat: "哲学思辨",
+                    q: "11. 深夜围炉夜话，有人问你：“人这一生究竟该如何对抗虚无？”你最想用哪句话作答？",
+                    opts: [
+                        "“去创造一件哪怕千年后依然屹立不倒的作品，让双手留下存在的证据。”",
+                        "“去深爱、去心碎、去大醉一场，把每一刻的情绪都活到极致浓烈。”",
+                        "“去建立秩序、承担责任，成为他人生命中不可或缺的灯塔与依靠。”",
+                        "“去奔赴山海与荒野，在无人定义的旷野里听见自己真实的心跳。”"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "哲學思辨",
+                    q: "11. 深夜圍爐夜話，有人問你：「人這一生究竟該如何對抗虛無？」你最想用哪句話作答？",
+                    opts: [
+                        "「去創造一件哪怕千年後依然屹立不倒的作品，讓雙手留下存在的證據。」",
+                        "「去深愛、去心碎、去大醉一場，把每一刻的情緒都活到極致濃烈。」",
+                        "「去建立秩序、承擔責任，成為他人生命中不可或缺的燈塔與依靠。」",
+                        "「去奔赴山海與荒野，在無人定義的曠野裡聽見自己真實的心跳。」"
+                    ]
+                },
+                "en": {
+                    cat: "Philosophy",
+                    q: "11. By a midnight hearth, someone asks: 'How does a mortal defy emptiness?' How do you answer?",
+                    opts: [
+                        "“Create something that stands a thousand years from now—proof left by your own hands.”",
+                        "“Love deeply, ache fiercely, celebrate wildly—live every emotion at full intensity.”",
+                        "“Build order and shoulder responsibility, becoming an indispensable lighthouse for others.”",
+                        "“Seek mountains, seas, and untamed wilds to hear your true heartbeat undefined by anyone.”"
+                    ]
+                },
+                "ja": {
+                    cat: "哲学の弁証",
+                    q: "11. 深夜、暖炉を囲みながら「人はいかにして虚無に抗うべきか？」と問われました。どの言葉で答えますか？",
+                    opts: [
+                        "「千年後も揺るがずに残る作品を創り上げ、自らの手で生きた証を刻むことだ。」",
+                        "「深く愛し、心を焦がし、存分に酔いしれて、すべての瞬間を濃密に生き切ることだ。」",
+                        "「秩序を築き、責任を引き受け、誰かの人生にとって欠かせない灯台となることだ。」",
+                        "「山や海、未開の荒野へと駆け出し、誰にも定義されない場所で自分の鼓動を聴くことだ。」"
+                    ]
+                }
+            },
+            {
+                weights: [{ hermes: 2, apollo: 1 }, { poseidon: 2, ares: 1 }, { demeter: 2, hera: 1 }, { artemis: 2, hephaestus: 1 }],
+                "zh-CN": {
+                    cat: "奇幻意象",
+                    q: "12. 你在海边捡到一只被潮水冲上岸的古老海螺，贴在耳边能听到一种跨越时空的声音，你希望那是？",
+                    opts: [
+                        "远古城邦集市上喧闹的叫卖声、吟游诗人的琴声与旅人的欢笑",
+                        "深海巨鲸的低吟与风暴来临前海浪拍击悬崖的轰鸣",
+                        "金色麦田在微风中沙沙作响，以及炉火旁家人温暖的低语",
+                        "无人踏足的月夜山谷中，清泉流过鹅卵石的空灵回响"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "奇幻意象",
+                    q: "12. 你在海邊撿到一隻被潮水沖上岸的古老海螺，貼在耳邊能聽到一種跨越時空的聲音，你希望那是？",
+                    opts: [
+                        "遠古城邦市集上喧鬧的叫賣聲、吟遊詩人的琴聲與旅人的歡笑",
+                        "深海巨鯨的低吟與風暴來臨前海浪拍擊懸崖的轟鳴",
+                        "金色麥田在微風中沙沙作響，以及爐火旁家人溫暖的低語",
+                        "無人踏足的月夜山谷中，清泉流過鵝卵石的空靈迴響"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "12. You find an ancient conch washed ashore that echoes with sounds across time. What do you hope to hear inside?",
+                    opts: [
+                        "Lively market chatter, a bard's lyre, and travelers' laughter in an ancient harbor",
+                        "The deep song of leviathans and thunderous waves crashing against cliffs before a storm",
+                        "Golden wheat fields rustling in the breeze and warm family whispers beside a hearth",
+                        "Crystal spring water flowing over smooth stones in an untouched moonlit valley"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "12. 浜辺に打ち上げられた古い法螺貝を耳に当てると、時空を超えた音が聞こえてきます。どんな音であってほしいですか？",
+                    opts: [
+                        "遥か古代の都市の市場の賑わいと、吟遊詩人の竪琴、旅人たちの笑い声",
+                        "深海の巨鯨の低い歌声と、嵐の前に断崖へ打ち寄せる怒涛の轟き",
+                        "黄金色の麦畑がそよ風に揺れる音と、暖炉のそばで語り合う家族の優しい声",
+                        "誰も足を踏み入れたことのない月夜の渓谷で、清流が小石を洗う澄んだ響き"
+                    ]
+                }
+            },
+            {
+                weights: [{ zeus: 2, hera: 1 }, { athena: 2, apollo: 1 }, { demeter: 2, aphrodite: 1 }, { ares: 2, artemis: 1 }],
+                "zh-CN": {
+                    cat: "超现实境遇",
+                    q: "13. 假如你要带领一支探险队穿越一片从未被绘制进地图的迷雾沼泽，队员们因疲惫开始互相埋怨，你会？",
+                    opts: [
+                        "立刻吹响哨子集合众人，重申纪律与目标，用威严终结无意义的内耗",
+                        "拿出随身携带的地图与罗盘，用冷静清晰的数据告诉大家距离出口还有多远",
+                        "点燃篝火煮一锅热汤，让大家围坐休息，用温和的鼓励重新凝聚士气",
+                        "自己走在最前方劈开荆棘探路，用一往无前的背影带动大家跟上脚步"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "超現實境遇",
+                    q: "13. 假如你要帶領一支探險隊穿越一片從未被繪製進地圖的迷霧沼澤，隊員們因疲憊開始互相埋怨，你會？",
+                    opts: [
+                        "立刻吹響哨子集合眾人，重申紀律與目標，用威嚴終結無意義的內耗",
+                        "拿出隨身攜帶的地圖與羅盤，用冷靜清晰的數據告訴大家距離出口還有多遠",
+                        "點燃篝火煮一鍋熱湯，讓大家圍坐休息，用溫和的鼓勵重新凝聚士氣",
+                        "自己走在最前方劈開荊棘探路，用一往無前的背影帶動大家跟上腳步"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "13. Leading an expedition through an uncharted misty marsh, exhausted teammates begin bickering. How do you respond?",
+                    opts: [
+                        "Rally everyone firmly, restore discipline, and end pointless infighting with authority",
+                        "Pull out map and compass, using calm, precise calculations to show how close the exit is",
+                        "Light a campfire, brew hot soup, and rebuild morale through warmth and encouragement",
+                        "Step to the very front, hacking through thorns so your fearless pace pulls everyone forward"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "13. 地図にない霧の湿原を行く探検隊のリーダーとして、疲労から仲間割れが始まったときどう行動しますか？",
+                    opts: [
+                        "全員を招集して規律と目的を再確認させ、毅然とした態度で無意味な争いを止める",
+                        "地図と羅針盤を取り出し、出口までの距離を冷静かつ論理的なデータで示して安心させる",
+                        "焚き火を起こして温かいスープを作り、休息と優しい励ましでチームの士気を回復させる",
+                        "自ら先頭に立って茨を切り開き、迷いのない背中を見せることで全員を引っ張っていく"
+                    ]
+                }
+            },
+            {
+                weights: [{ hera: 2, ares: 1 }, { hermes: 2, athena: 1 }, { dionysus: 2, poseidon: 1 }, { artemis: 2, hephaestus: 1 }],
+                "zh-CN": {
+                    cat: "哲学思辨",
+                    q: "14. 四位智者对“规则与边界”发表了不同见解，你内心最认可哪一位？",
+                    opts: [
+                        "“人必须有不可触碰的底线，一旦有人越界，就必须付出相应的代价。”",
+                        "“规则是用来服务聪明人的工具，懂得变通才能在缝隙中游刃有余。”",
+                        "“唯有打破一切陈腐的教条，人类最原始的创造力与生命力才会苏醒。”",
+                        "“最好的边界是彼此尊重，我不干涉你的选择，你也休想驯化我的人生。”"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "哲學思辨",
+                    q: "14. 四位智者對「規則與邊界」發表了不同見解，你內心最認可哪一位？",
+                    opts: [
+                        "「人必須有不可觸碰的底線，一旦有人越界，就必須付出相應的代價。」",
+                        "「規則是用來服務聰明人的工具，懂得變通才能在縫隙中游刃有餘。」",
+                        "「唯有打破一切陳腐的教條，人類最原始的創造力與生命力才會甦醒。」",
+                        "「最好的邊界是彼此尊重，我不干涉你的選擇，你也休想馴化我的人生。」"
+                    ]
+                },
+                "en": {
+                    cat: "Philosophy",
+                    q: "14. Four sages share views on 'Rules and Boundaries.' Which insight resonates deepest with you?",
+                    opts: [
+                        "“Everyone must hold inviolable lines; whoever crosses them must face the consequence.”",
+                        "“Rules are tools meant to serve the clever; adaptability lets you thrive in the gaps.”",
+                        "“Only when stale dogmas are shattered do humanity's raw creativity and vitality awaken.”",
+                        "“The finest boundary is mutual respect: I won't meddle in your path, nor let you tame mine.”"
+                    ]
+                },
+                "ja": {
+                    cat: "哲学の弁証",
+                    q: "14. 「ルールと境界線」について四人の賢者が異なる見解を述べました。あなたが最も納得するのはどれですか？",
+                    opts: [
+                        "「人には決して侵させてはならない一線がある。越えた者には相応の代償を払わせるべきだ。」",
+                        "「ルールとは賢い者が使いこなす道具に過ぎない。柔軟に立ち回ることで自由自在に生きられる。」",
+                        "「古びた教条をすべて打ち壊してこそ、人間本来の創造力と生命力が目を覚ます。」",
+                        "「最良の境界線とは相互の尊重だ。私はあなたの選択に干渉しないが、私の人生も飼い慣らさせない。」"
+                    ]
+                }
+            },
+            {
+                weights: [{ aphrodite: 2, dionysus: 1 }, { artemis: 2, athena: 1 }, { hephaestus: 2, ares: 1 }, { demeter: 2, hera: 1 }],
+                "zh-CN": {
+                    cat: "奇幻意象",
+                    q: "15. 天空降下一场不会打湿衣裳的“记忆之雨”，每一滴雨珠里都封存着一段情感，你会伸手接住哪一滴？",
+                    opts: [
+                        "金色的雨滴：久别重逢时眼眶湿润、心跳漏拍的极致心动",
+                        "银蓝色的雨滴：大雪封山之夜独自坐在窗前读书的绝对宁静",
+                        "赤红色的雨滴：历经千辛万苦终于亲手敲下最后一锤、作品落成的狂喜",
+                        "琥珀色的雨滴：丰收季节全家人围坐在长桌旁举杯祝福的圆满"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "奇幻意象",
+                    q: "15. 天空降下一場不會打濕衣裳的「記憶之雨」，每一滴雨珠裡都封存著一段情感，你會伸手接住哪一滴？",
+                    opts: [
+                        "金色的雨滴：久別重逢時眼眶濕潤、心跳漏拍的極致心動",
+                        "銀藍色的雨滴：大雪封山之夜獨自坐在窗前讀書的絕對寧靜",
+                        "赤紅色的雨滴：歷經千辛萬苦終於親手敲下最後一錘、作品落成的狂喜",
+                        "琥珀色的雨滴：豐收季節全家人圍坐在長桌旁舉杯祝福的圓滿"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "15. A 'Rain of Memories' falls without wetting your clothes, each droplet sealing an emotion. Which drop do you catch?",
+                    opts: [
+                        "A golden drop: the breathless heartbeat of a long-awaited reunion",
+                        "A silver-blue drop: absolute stillness reading by a window during a heavy snowfall",
+                        "A crimson drop: the triumph of striking the final hammer blow on a hard-won creation",
+                        "An amber drop: harvest warmth as loved ones raise glasses around a long wooden table"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "15. 服を濡らさない「記憶の雨」が空から降り注ぎ、一粒ごとに感情が封じ込められています。どの雨粒を受け止めますか？",
+                    opts: [
+                        "黄金の雨粒：長い別れを経た再会の瞬間、胸が高鳴り瞳が潤む究極のときめき",
+                        "銀青色の雨粒：雪に閉ざされた夜、窓辺でひとり本を読む絶対的な静寂",
+                        "深紅の雨粒：長い苦心の末についに最後の一撃を打ち込み、作品を完成させた歓喜",
+                        "琥珀色の雨粒：収穫の季節、大切な人々が長い食卓を囲んで杯を交わす満ち足りた幸福"
+                    ]
+                }
+            },
+            {
+                weights: [{ zeus: 2, hera: 1 }, { apollo: 2, aphrodite: 1 }, { athena: 2, poseidon: 1 }, { hermes: 2, artemis: 1 }],
+                "zh-CN": {
+                    cat: "超现实境遇",
+                    q: "16. 你在一座巨大的镜子迷宫中迷失了方向，每面镜子都映出不同版本的你，哪个倒影最让你驻足？",
+                    opts: [
+                        "身披星辉礼服、端坐于高台之上接受众人敬仰与托付的你",
+                        "手持画笔与琴弦、在阳光下散发着优雅从容光芒的你",
+                        "眼神锐利如鹰、站在风暴中心却丝毫不乱阵脚的你",
+                        "背着行囊站在十字路口、对着未知远方露出灿烂笑容的你"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "超現實境遇",
+                    q: "16. 你在一座巨大的鏡子迷宮中迷失了方向，每面鏡子都映出不同版本的你，哪個倒影最讓你駐足？",
+                    opts: [
+                        "身披星輝禮服、端坐於高台之上接受眾人敬仰與託付的你",
+                        "手持畫筆與琴弦、在陽光下散發著優雅從容光芒的你",
+                        "眼神銳利如鷹、站在風暴中心卻絲毫不亂陣腳的你",
+                        "背著行囊站在十字路口、對著未知遠方露出燦爛笑容的你"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "16. Lost inside a vast mirror labyrinth, each glass reflects a different version of you. Which reflection stops you in your tracks?",
+                    opts: [
+                        "You in starlit robes upon a high dais, entrusted with the hopes of many",
+                        "You holding brush and lyre, radiating effortless grace in warm sunlight",
+                        "You with hawk-sharp eyes, standing completely unshaken at the eye of a storm",
+                        "You at a crossroads with a rucksack, smiling brightly toward the unknown horizon"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "16. 巨大な鏡の迷宮で道に迷ったあなた。それぞれの鏡に異なる自分の姿が映っています。どの姿に足を止めますか？",
+                    opts: [
+                        "星明かりの礼服を纏い、高台に座して人々の信頼と期待を受け止めるあなた",
+                        "絵筆と竪琴を手に、陽光の中で優雅で穏やかな輝きを放つあなた",
+                        "鷹のように鋭い眼差しで、嵐の中心に立ちながらも微動だにしないあなた",
+                        "荷物を背負って十字路に立ち、未知の彼方へ向かって晴れやかに微笑むあなた"
+                    ]
+                }
+            },
+            {
+                weights: [{ artemis: 2, athena: 1 }, { aphrodite: 2, demeter: 1 }, { hephaestus: 2, dionysus: 1 }, { zeus: 2, hera: 1 }],
+                "zh-CN": {
+                    cat: "哲学思辨",
+                    q: "17. 关于“孤独”与“合群”，以下四句话中哪一句精准说中了你的灵魂状态？",
+                    opts: [
+                        "“我在人群中能谈笑风生，但唯有在绝对的独处中才能真正充电。”",
+                        "“人是群居的星辰，唯有在彼此的照耀与陪伴中才能感受到存在的温度。”",
+                        "“我享受和同频者把酒言欢的热闹，也热爱深夜独自打磨手艺的孤寂。”",
+                        "“身处高处注定伴随着某种孤独，但这是执掌方向盘的人必须承担的重量。”"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "哲學思辨",
+                    q: "17. 關於「孤獨」與「合群」，以下四句話中哪一句精準說中了你的靈魂狀態？",
+                    opts: [
+                        "「我在人群中能談笑風生，但唯有在絕對的獨處中才能真正充電。」",
+                        "「人是群居的星辰，唯有在彼此的照耀與陪伴中才能感受到存在的溫度。」",
+                        "「我享受和同頻者把酒言歡的熱鬧，也熱愛深夜獨自打磨手藝的孤寂。」",
+                        "「身處高處註定伴隨著某種孤獨，但這是執掌方向盤的人必須承擔的重量。」"
+                    ]
+                },
+                "en": {
+                    cat: "Philosophy",
+                    q: "17. Regarding solitude and belonging, which statement captures the true state of your soul?",
+                    opts: [
+                        "“I can converse effortlessly in a crowd, yet only in pure solitude do I truly recharge.”",
+                        "“We are social stars; only by illuminating and accompanying one another do we feel warmth.”",
+                        "“I relish lively nights with kindred spirits just as much as solitary midnight craft.”",
+                        "“Standing at the helm carries a certain solitude, yet it is the weight a leader gladly bears.”"
+                    ]
+                },
+                "ja": {
+                    cat: "哲学の弁証",
+                    q: "17. 「孤独」と「調和」について、あなたの魂の状態を最も的確に言い表しているのはどれですか？",
+                    opts: [
+                        "「人混みの中でも楽しく語らえるが、真にエネルギーを充電できるのは完全な一人の時間だけだ。」",
+                        "「人は寄り添う星々のようなもの。互いに照らし合い、支え合うことで初めて存在の温もりを感じる。」",
+                        "「気の合う仲間と語り明かす賑やかさも、深夜ひとりで技を磨く静かな孤独もどちらも愛している。」",
+                        "「高みに立つことには特有の孤独が伴うが、それは舵を握る者が引き受けるべき誇りある重みだ。」"
+                    ]
+                }
+            },
+            {
+                weights: [{ zeus: 2, ares: 1 }, { poseidon: 2, dionysus: 1 }, { apollo: 2, demeter: 1 }, { hephaestus: 2, hera: 1 }],
+                "zh-CN": {
+                    cat: "奇幻意象",
+                    q: "18. 假如你的灵魂可以化作一种自然界的天象或元素，你觉得自己最接近哪一种？",
+                    opts: [
+                        "划破厚重云层的金色闪电，果决、耀眼、拥有重塑格局的力量",
+                        "深不见底却暗流涌动的蔚蓝大洋，平静时包容万物，愤怒时掀起巨浪",
+                        "穿过林间树叶的清晨日光，明澈、温暖、自带抚慰人心的诗意",
+                        "地壳深处终年不熄的岩浆圣火，内敛、炽热、蕴含着锻造万物的能量"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "奇幻意象",
+                    q: "18. 假如你的靈魂可以化作一種自然界的天象或元素，你覺得自己最接近哪一種？",
+                    opts: [
+                        "劃破厚重雲層的金色閃電，果決、耀眼、擁有重塑格局的力量",
+                        "深不見底卻暗流湧動的蔚藍大洋，平靜時包容萬物，憤怒時掀起巨浪",
+                        "穿過林間樹葉的清晨日光，明澈、溫暖、自帶撫慰人心的詩意",
+                        "地殼深處終年不熄的岩漿聖火，內斂、熾熱、蘊含著鍛造萬物的能量"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "18. If your soul could take the form of a natural phenomenon or element, which mirrors you best?",
+                    opts: [
+                        "Golden lightning splitting heavy clouds—decisive, radiant, and transformative",
+                        "A fathomless cobalt ocean—serene and vast in calm, unstoppable when stirred into waves",
+                        "Morning sunlight filtering through forest leaves—lucid, warm, and quietly poetic",
+                        "Undying volcanic fire deep within the earth—contained, incandescent, and capable of forging worlds"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "18. もしあなたの魂が自然界の現象や元素に姿を変えられるとしたら、どれに最も近いと思いますか？",
+                    opts: [
+                        "分厚い雲を切り裂く黄金の稲妻——迷いがなく眩しく、世界を一変させる力",
+                        "底知れぬ深さを湛える紺碧の大海——穏やかな時はすべてを包み、怒れば大波を起こす",
+                        "森の木漏れ日のような朝の陽光——澄み渡り温かく、人の心を癒やす詩情を帯びる",
+                        "地殻の奥深くで燃え続ける聖なる溶岩——静かに熱を秘め、万物を鍛え上げるエネルギー"
+                    ]
+                }
+            },
+            {
+                weights: [{ athena: 2, hermes: 1 }, { aphrodite: 2, apollo: 1 }, { dionysus: 2, poseidon: 1 }, { hera: 2, ares: 1 }],
+                "zh-CN": {
+                    cat: "超现实境遇",
+                    q: "19. 你受邀担任一场“梦境戏剧”的导演，整座剧院的布景和演员都听你调遣，你会排演怎样一出戏？",
+                    opts: [
+                        "一部结构精密、伏笔环环相扣、结局令人拍案叫绝的悬疑智斗剧",
+                        "一部台词如诗、情感细腻跌宕、让全场观众潸然泪下的唯美爱情史诗",
+                        "一部打破第四面墙、邀请观众一起上台狂欢即兴演出的先锋实验剧",
+                        "一部讲述守护家园与誓言、悲壮而充满荣耀感的英雄传奇"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "超現實境遇",
+                    q: "19. 你受邀擔任一場「夢境戲劇」的導演，整座劇院的佈景和演員都聽你調遣，你會排演怎樣一齣戲？",
+                    opts: [
+                        "一部結構精密、伏筆環環相扣、結局令人拍案叫絕的懸疑智鬥劇",
+                        "一部台詞如詩、情感細膩跌宕、讓全場觀眾潸然淚下的唯美愛情史詩",
+                        "一部打破第四面牆、邀請觀眾一起上台狂歡即興演出的先鋒實驗劇",
+                        "一部講述守護家園與誓言、悲壯而充滿榮耀感的英雄傳奇"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "19. Invited to direct a grand 'Dream Theater' where stage and cast obey your vision, what play do you stage?",
+                    opts: [
+                        "An intricate mystery of interlocking clues and a breathtaking strategic finale",
+                        "A poetic romance of nuanced emotion that moves the entire audience to tears",
+                        "An avant-garde spectacle breaking the fourth wall to invite the audience into revelry",
+                        "A solemn, glorious heroic saga of defending homeland and sacred oaths"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "19. 「夢の劇場」の演出家に招かれ、舞台装置も俳優も思い通りに動かせるとしたら、どんな劇を上演しますか？",
+                    opts: [
+                        "緻密な構成と伏線が張り巡らされ、結末に誰もが唸る知的なミステリー劇",
+                        "詩のような台詞と繊細な感情の揺れ動きで、観客全員の涙を誘う美しい愛の叙事詩",
+                        "客席との境界を壊し、観客も舞台へ招いて即興で盛り上がる前衛的な祝祭劇",
+                        "故郷と誓いを守り抜くため戦う、気高く栄光に満ちた英雄伝説"
+                    ]
+                }
+            },
+            {
+                weights: [{ ares: 2, zeus: 1 }, { demeter: 2, apollo: 1 }, { athena: 2, hephaestus: 1 }, { aphrodite: 2, dionysus: 1 }],
+                "zh-CN": {
+                    cat: "哲学思辨",
+                    q: "20. 面对人生中不可避免的“遗憾与失去”，你通常会用怎样的心境去接纳？",
+                    opts: [
+                        "“凡是打不倒我的，只会让我的铠甲更加坚硬，下次我会赢回来。”",
+                        "“万物皆有四季枯荣，允许落叶归根，才能腾出枝头迎接下一个春天。”",
+                        "“把遗憾拆解成经验教训存入大脑，情绪翻篇，理性继续向前。”",
+                        "“正因为美好会消逝，曾经拥有过的那一瞬间的璀璨才显得如此动人。”"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "哲學思辨",
+                    q: "20. 面對人生中不可避免的「遺憾與失去」，你通常會用怎樣的心境去接納？",
+                    opts: [
+                        "「凡是打不倒我的，只會讓我的鎧甲更加堅硬，下次我會贏回來。」",
+                        "「萬物皆有四季枯榮，允許落葉歸根，才能騰出枝頭迎接下一個春天。」",
+                        "「把遺憾拆解成經驗教訓存入大腦，情緒翻篇，理性繼續向前。」",
+                        "「正因為美好會消逝，曾經擁有過的那一瞬間的璀璨才顯得如此動人。」"
+                    ]
+                },
+                "en": {
+                    cat: "Philosophy",
+                    q: "20. How do you inwardly embrace the inevitable losses and regrets of life?",
+                    opts: [
+                        "“Whatever does not break me only tempers my armor—next time I will reclaim victory.”",
+                        "“All things follow seasons; letting autumn leaves fall makes room for the next spring.”",
+                        "“Distill regret into wisdom, turn the page emotionally, and move forward with clarity.”",
+                        "“Precisely because beauty fades, the brilliance of having held it once shines all the brighter.”"
+                    ]
+                },
+                "ja": {
+                    cat: "哲学の弁証",
+                    q: "20. 人生において避けられない「後悔や喪失」に直面したとき、あなたはどのような心境で受け止めますか？",
+                    opts: [
+                        "「私を倒せなかったものはすべて鎧を強くするだけだ。次は必ず勝ち取ってみせる。」",
+                        "「万物には四季の巡りがある。落ち葉が土に還るのを許してこそ、次の春の新芽が芽吹く。」",
+                        "「悔しさを教訓として分析し記憶に刻んだら、感情を切り替えて理性的に前へ進む。」",
+                        "「美しいものはいつか消えるからこそ、かつて手にした一瞬の輝きがこれほどまでに愛おしい。」"
+                    ]
+                }
+            },
+            {
+                weights: [{ athena: 2, hera: 1 }, { hermes: 2, dionysus: 1 }, { hephaestus: 2, demeter: 1 }, { ares: 2, poseidon: 1 }],
+                "zh-CN": {
+                    cat: "奇幻意象",
+                    q: "21. 在一座时间静止的图书馆里，每本书都记录着一个人的命运，你发现自己的那本书还有大半页是空白，你会？",
+                    opts: [
+                        "拿起羽毛笔提前拟定好大纲与章回标题，按自己的蓝图稳步书写",
+                        "合上书本走出图书馆，把笔交给风与直觉，走到哪算哪才是真正的冒险",
+                        "一笔一划极其认真地雕琢每一行文字，确保每一个故事都扎实无愧于心",
+                        "在扉页写下最炽热的宣言，准备用最痛快淋漓的笔触写满传奇"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "奇幻意象",
+                    q: "21. 在一座時間靜止的圖書館裡，每本書都記錄著一個人的命運，你發現自己的那本書還有大半頁是空白，你會？",
+                    opts: [
+                        "拿起羽毛筆提前擬定好大綱與章回標題，按自己的藍圖穩步書寫",
+                        "合上書本走出圖書館，把筆交給風與直覺，走到哪算哪才是真正的冒險",
+                        "一筆一劃極其認真地雕琢每一行文字，確保每一個故事都紮實無愧於心",
+                        "在扉頁寫下最熾熱的宣言，準備用最痛快淋漓的筆觸寫滿傳奇"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "21. In a timeless library of destinies, you find your own book is mostly blank pages. What do you do?",
+                    opts: [
+                        "Take a quill to draft chapter titles and an outline, writing steadily to your blueprint",
+                        "Close the book and walk outside—leaving the pen to wind and instinct is true adventure",
+                        "Craft every single sentence with painstaking care so every chapter stands true to your heart",
+                        "Inscribe a fiery manifesto on the title page, ready to fill the rest with bold legend"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "21. 時の止まった図書館で、自分の運命が記された本の後半がまだ白紙であることに気づきました。どうしますか？",
+                    opts: [
+                        "羽根ペンを取り、あらかじめ章立てと構成を練ってから自分の設計図通りに書き進める",
+                        "本を閉じて外へ飛び出し、筆を風と直感に委ねる。行き当たりばったりこそが真の冒険だ",
+                        "一文字一文字を丁寧に刻み込み、どの章も心に恥じない確かな物語になるよう仕上げる",
+                        "扉のページに熱い宣言を書き込み、思い切り痛快な筆致で伝説を埋め尽くす準備をする"
+                    ]
+                }
+            },
+            {
+                weights: [{ hephaestus: 2, artemis: 1 }, { hermes: 2, zeus: 1 }, { dionysus: 2, apollo: 1 }, { aphrodite: 2, demeter: 1 }],
+                "zh-CN": {
+                    cat: "超现实境遇",
+                    q: "22. 假如你有机会在奥林匹斯山脚下的市集开设一家小店，你最想经营什么？",
+                    opts: [
+                        "一家只卖定制机械锁、精密星盘与手工银器的匠人铺子",
+                        "一家交换各地奇闻异事、出售万能通行证与解谜地图的情报驿站",
+                        "一家调配令人微醺的果酒、每晚都有即兴诗歌与音乐派对的小酒馆",
+                        "一家摆满鲜花、香氛与治愈系甜点、专门倾听心事的温暖花房"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "超現實境遇",
+                    q: "22. 假如你有機會在新世界山腳下的市集開設一家小店，你最想經營什麼？",
+                    opts: [
+                        "一家只賣定制機械鎖、精密星盤與手工銀器的匠人鋪子",
+                        "一家交換各地奇聞異事、出售萬能通行證與解謎地圖的情報驛站",
+                        "一家調配令人微醺的果酒、每晚都有即興詩歌與音樂派對的小酒館",
+                        "一家擺滿鮮花、香氛與治癒系甜點、專門傾聽心事的溫暖花房"
+                    ]
+                },
+                "en": {
+                    cat: "Surreal Vision",
+                    q: "22. If you opened a small shop in a bustling mythological bazaar, what would you run?",
+                    opts: [
+                        "An artisan workshop crafting custom clockwork locks, astrolabes, and silverwork",
+                        "An information post trading rare rumors, universal passes, and riddle maps",
+                        "A cozy tavern serving spiced nectar with nightly improvised poetry and music",
+                        "A sunlit flower conservatory filled with fragrances, pastries, and a listening ear"
+                    ]
+                },
+                "ja": {
+                    cat: "幻想の心象",
+                    q: "22. 賑やかな古代の市場に小さな店を開くとしたら、どんなお店を営みたいですか？",
+                    opts: [
+                        "特注の機械仕掛けの錠前や精密な天球儀、手打ちの銀器を扱う職人の工房",
+                        "各地の珍しい噂話を交換し、万能通行証や謎解き地図を売る情報ステーション",
+                        "心地よく酔える果実酒を振る舞い、毎晩即興の詩と音楽が奏でられる小さな酒場",
+                        "色とりどりの花と香り、心癒やす菓子が並び、訪れる人の悩みに耳を傾ける温室カフェ"
+                    ]
+                }
+            },
+            {
+                weights: [{ hera: 2, artemis: 1 }, { hermes: 2, apollo: 1 }, { demeter: 2, zeus: 1 }, { poseidon: 2, ares: 1 }],
+                "zh-CN": {
+                    cat: "哲学思辨",
+                    q: "23. 有人说：“人最难看清的是自己。”在他人眼中，你身上最迷人却也最容易被误解的特质是？",
+                    opts: [
+                        "外表看起来冷静克制甚至有点疏离，其实内心比谁都重情重义、护短到底",
+                        "平时随和幽默、好像什么都不在乎，其实心里跟明镜似的比谁都清醒",
+                        "总是习惯照顾所有人、显得温柔好说话，但一旦触及底线便会展现惊人魄力",
+                        "表面情绪起伏不大或显得特立独行，实则内心藏着一座随时可能喷发的火山"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "哲學思辨",
+                    q: "23. 有人說：「人最難看清的是自己。」在他人眼中，你身上最迷人卻也最容易被誤解的特質是？",
+                    opts: [
+                        "外表看起來冷靜克制甚至有點疏離，其實內心比誰都重情重義、護短到底",
+                        "平時隨和幽默、好像什麼都不在乎，其實心裡跟明鏡似的比誰都清醒",
+                        "總是習慣照顧所有人、顯得溫柔好說話，但一旦觸及底線便會展現驚人魄力",
+                        "表面情緒起伏不大或顯得特立獨行，實則內心藏著一座隨時可能噴發的火山"
+                    ]
+                },
+                "en": {
+                    cat: "Philosophy",
+                    q: "23. What trait in you is simultaneously your most magnetic charm and most easily misunderstood by others?",
+                    opts: [
+                        "Appearing composed or distant outside, while fiercely protective and loyal within",
+                        "Seeming easygoing and playful, while possessing razor-sharp clarity beneath",
+                        "Always gentle and accommodating, yet revealing formidable power if a core line is crossed",
+                        "Looking serene or unconventional outside, while harboring a volcano of passion inside"
+                    ]
+                },
+                "ja": {
+                    cat: "哲学の弁証",
+                    q: "23. 他人から見たとき、あなたの最も魅力的でありながら誤解されやすい一面はどれですか？",
+                    opts: [
+                        "外見は冷静で少し距離があるように見えて、実は誰よりも情に厚く仲間を守り抜くところ",
+                        "普段は気さくで冗談好きに見えて、実は心の中が鏡のように澄んでいて誰よりも冷静なところ",
+                        "いつも周囲に気を配る優しい人に見えて、一線を越えられると驚くべき迫力を発揮するところ",
+                        "表向きはマイペースで落ち着いて見えて、内面には今にも噴火しそうな熱い情熱を秘めているところ"
+                    ]
+                }
+            },
+            {
+                weights: [{ zeus: 2, hera: 1 }, { athena: 2, apollo: 1 }, { artemis: 2, hephaestus: 1 }, { poseidon: 2, dionysus: 1, aphrodite: 1, ares: 1 }],
+                "zh-CN": {
+                    cat: "终极隐喻",
+                    q: "24. 试炼即将结束，神殿穹顶的星辰缓缓汇聚成一道指引之光，你认为自己灵魂最深处的底色是？",
+                    opts: [
+                        "王者之冠与雷霆之杖——生而带有担当、秩序与引领众人的使命感",
+                        "智慧之盾与金色琴弦——在理性的清醒与审美的优雅之间保持完美平衡",
+                        "荒野之弓与圣火之锤——忠于内心的纯粹独立，用双手与意志雕刻人生",
+                        "深海三叉戟与葡萄藤——拥抱炽热的情感、自由的狂想与永不枯竭的生命力"
+                    ]
+                },
+                "zh-TW": {
+                    cat: "終極隱喻",
+                    q: "24. 試煉即將結束，神殿穹頂的星辰緩緩匯聚成一道指引之光，你認為自己靈魂最深處的底色是？",
+                    opts: [
+                        "王者之冠與雷霆之杖——生而帶有擔當、秩序與引領眾人的使命感",
+                        "智慧之盾與金色琴弦——在理性的清醒與審美的優雅之間保持完美平衡",
+                        "荒野之弓與聖火之錘——忠於內心的純粹獨立，用雙手與意志雕刻人生",
+                        "深海三叉戟與葡萄藤——擁抱熾熱的情感、自由的狂想與永不枯竭的生命力"
+                    ]
+                },
+                "en": {
+                    cat: "Final Oracle",
+                    q: "24. As the trial concludes and temple stars converge into guiding light, what is the truest essence of your soul?",
+                    opts: [
+                        "Crown & Thunderbolt — Born with responsibility, order, and the calling to lead",
+                        "Shield of Wisdom & Golden Lyre — Perfect harmony between lucid reason and poetic grace",
+                        "Bow of the Wild & Forge Hammer — Pure independence sculpting destiny through will and craft",
+                        "Trident & Grapevine — Embracing passionate emotion, untamed imagination, and boundless vitality"
+                    ]
+                },
+                "ja": {
+                    cat: "究極の隠喩",
+                    q: "24. 試練が終わり、神殿の天井の星々がひとつの導きの光へと集まります。あなたの魂の最も深い本質はどれですか？",
+                    opts: [
+                        "王者の冠と雷霆の杖——責任と秩序を背負い、人々を導く使命感",
+                        "知恵の盾と黄金の竪琴——明晰な理性と優雅な美意識の完璧な調和",
+                        "荒野の弓と聖火の槌——純粋な自立心を貫き、自らの意志と手で人生を刻む力",
+                        "深海の三叉戟と葡萄の蔓——熱い感情と自由な想像力、尽きることのない生命力"
+                    ]
+                }
+            }
+        ];
+
+        /* ============================================================================
+           4. State Management & Core Interactive Logic
+           ============================================================================ */
+        let currentLang = "en";
+        let currentView = "welcome"; // 'welcome' | 'quiz' | 'result'
+        let currentQuestionIndex = 0;
+        let userAnswers = new Array(QUESTIONS.length).fill(null);
+        let isTransitioning = false;
+
+        // 结果状态记录（支持切换语言时无缝保留当前所看神明）
+        let activeResultState = {
+            godKey: "athena",
+            secondaryKey: "apollo",
+            ratio: 88,
+            isDirectView: false,
+            myQuizGodKey: null
+        };
+
+        // 缓存常用 DOM
+        const welcomeScreen = document.getElementById("welcome-screen");
+        const quizScreen = document.getElementById("quiz-screen");
+        const resultScreen = document.getElementById("result-screen");
+
+        // 初始化
+        document.getElementById("total-q-num").textContent = QUESTIONS.length;
+        bindEvents();
+        applyLanguage(currentLang);
+
+        function bindEvents() {
+            // 右上角一键语言切换按钮
+            document.querySelectorAll(".lang-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const lang = btn.getAttribute("data-lang");
+                    if (lang && I18N[lang]) {
+                        applyLanguage(lang);
+                    }
+                });
+            });
+
+            document.getElementById("start-btn").addEventListener("click", startQuiz);
+            document.getElementById("prev-btn").addEventListener("click", goToPreviousQuestion);
+            document.getElementById("restart-btn").addEventListener("click", resetToHome);
+            document.getElementById("copy-result-btn").addEventListener("click", copyResultText);
+        }
+
+        /**
+         * 一键切换全局语言并实时刷新当前视图（不丢失任何答题进度与结果页状态）
+         */
+        function applyLanguage(lang) {
+            currentLang = lang;
+            const t = I18N[lang];
+            document.documentElement.lang = lang;
+            document.title = t.docTitle;
+
+            // 更新语言按钮激活态
+            document.querySelectorAll(".lang-btn").forEach(b => {
+                b.classList.toggle("active", b.getAttribute("data-lang") === lang);
+            });
+
+            // 更新所有静态界面文案
+            document.getElementById("ui-eyebrow").textContent = t.eyebrow;
+            document.getElementById("ui-hero-title").textContent = t.heroTitle;
+            document.getElementById("ui-hero-desc").textContent = t.heroDesc;
+            document.getElementById("ui-pill1-title").textContent = t.pill1Title;
+            document.getElementById("ui-pill1-sub").textContent = t.pill1Sub;
+            document.getElementById("ui-pill2-title").textContent = t.pill2Title;
+            document.getElementById("ui-pill2-sub").textContent = t.pill2Sub;
+            document.getElementById("ui-pill3-title").textContent = t.pill3Title;
+            document.getElementById("ui-pill3-sub").textContent = t.pill3Sub;
+            document.getElementById("ui-start-btn").textContent = t.startBtn;
+            document.getElementById("ui-dex-home-title").textContent = t.dexHomeTitle;
+            document.getElementById("ui-dex-home-sub").textContent = t.dexHomeSub;
+            document.getElementById("ui-prev-btn").textContent = t.prevBtn;
+            document.getElementById("ui-auto-next").textContent = t.autoNext;
+            document.getElementById("ui-result-prefix").textContent = t.resultPrefix;
+            document.getElementById("ui-detail-header").textContent = t.detailHeader;
+            document.getElementById("ui-copy-btn").textContent = t.copyBtn;
+            document.getElementById("ui-restart-btn").textContent = t.restartBtn;
+            document.getElementById("ui-dex-result-title").textContent = t.dexResultTitle;
+            document.getElementById("ui-dex-result-sub").textContent = t.dexResultSub;
+            document.getElementById("ui-footer-note").textContent = t.footerNote;
+
+            // 刷新首页底部的 3×4 十二主神图鉴
+            renderGodDexGrid("welcome-god-grid", null);
+
+            // 若当前正在答题页或结果页，实时重绘动态内容
+            if (currentView === "quiz") {
+                renderQuestion(currentQuestionIndex, false);
+            } else if (currentView === "result") {
+                renderResultContent();
+            }
+        }
+
+        /**
+         * 渲染 3行 × 4列 共12个主神快捷查看按钮
+         */
+        function renderGodDexGrid(containerId, highlightKey) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = "";
+
+            Object.values(GODS_DATA).forEach(god => {
+                const localized = god[currentLang];
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "god-dex-btn" + (highlightKey === god.id ? " active-god" : "");
+                btn.innerHTML = `
+                    <div class="mini-icon-circle">${god.miniSvg}</div>
+                    <span class="god-dex-label">${localized.name}</span>
+                `;
+                btn.addEventListener("click", () => {
+                    activeResultState.godKey = god.id;
+                    activeResultState.isDirectView = true;
+                    showResultScreen();
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            userAnswers = new Array(QUESTIONS.length).fill(null);
+            activeResultState.myQuizGodKey = null;
+            currentView = "quiz";
+
+            welcomeScreen.classList.add("hidden");
+            resultScreen.classList.add("hidden");
+            quizScreen.classList.remove("hidden");
+
+            renderQuestion(0, true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function renderQuestion(index, withAnim) {
+            const t = I18N[currentLang];
+            const item = QUESTIONS[index];
+            const loc = item[currentLang];
+            const total = QUESTIONS.length;
+
+            document.getElementById("current-q-num").textContent = index + 1;
+            document.getElementById("category-badge").textContent = loc.cat;
+
+            const pctDone = Math.round((index / total) * 100);
+            document.getElementById("progress-bar").style.width = `${((index + 1) / total) * 100}%`;
+            document.getElementById("progress-percent").textContent = t.progressFmt(pctDone);
+            document.getElementById("prev-btn").disabled = index === 0;
+
+            const qContainer = document.getElementById("question-container");
+            if (withAnim) {
+                qContainer.classList.remove("animate-fade");
+                void qContainer.offsetWidth;
+                qContainer.classList.add("animate-fade");
+            }
+
+            document.getElementById("question-text").textContent = loc.q;
+            const listEl = document.getElementById("options-list");
+            listEl.innerHTML = "";
+
+            const letters = ["A", "B", "C", "D"];
+            loc.opts.forEach((optText, optIdx) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                const isSel = userAnswers[index] === optIdx;
+                btn.className = "option-btn" + (isSel ? " selected" : "");
+                btn.innerHTML = `
+                    <span class="opt-letter">${letters[optIdx]}</span>
+                    <span>${optText}</span>
+                `;
+                btn.addEventListener("click", () => handleSelectOption(optIdx, btn));
+                listEl.appendChild(btn);
+            });
+        }
+
+        function handleSelectOption(optIdx, btnEl) {
+            if (isTransitioning) return;
+            isTransitioning = true;
+            userAnswers[currentQuestionIndex] = optIdx;
+
+            document.querySelectorAll("#options-list .option-btn").forEach(b => b.classList.remove("selected"));
+            btnEl.classList.add("selected");
+
+            setTimeout(() => {
+                isTransitioning = false;
+                if (currentQuestionIndex < QUESTIONS.length - 1) {
+                    currentQuestionIndex++;
+                    renderQuestion(currentQuestionIndex, true);
+                } else {
+                    computeQuizResult();
+                }
+            }, 220);
+        }
+
+        function goToPreviousQuestion() {
+            if (currentQuestionIndex > 0 && !isTransitioning) {
+                currentQuestionIndex--;
+                renderQuestion(currentQuestionIndex, true);
+            }
+        }
+
+        function computeQuizResult() {
+            const scores = {};
+            Object.keys(GODS_DATA).forEach(k => { scores[k] = 0; });
+
+            userAnswers.forEach((ansIdx, qIdx) => {
+                if (ansIdx !== null && QUESTIONS[qIdx]) {
+                    const w = QUESTIONS[qIdx].weights[ansIdx];
+                    for (const [gKey, pts] of Object.entries(w)) {
+                        if (Object.prototype.hasOwnProperty.call(scores, gKey)) {
+                            scores[gKey] += pts;
+                        }
+                    }
+                }
+            });
+
+            const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+            const topKey = sorted[0][0];
+            const topScore = sorted[0][1];
+            const secKey = sorted[1][0];
+            const secScore = sorted[1][1];
+            const ratio = topScore > 0 ? Math.min(96, Math.max(76, Math.round((secScore / topScore) * 95))) : 85;
+
+            activeResultState = {
+                godKey: topKey,
+                secondaryKey: secKey,
+                ratio: ratio,
+                isDirectView: false,
+                myQuizGodKey: topKey
+            };
+
+            showResultScreen();
+        }
+
+        function showResultScreen() {
+            currentView = "result";
+            welcomeScreen.classList.add("hidden");
+            quizScreen.classList.add("hidden");
+            resultScreen.classList.remove("hidden");
+
+            resultScreen.classList.remove("animate-fade");
+            void resultScreen.offsetWidth;
+            resultScreen.classList.add("animate-fade");
+
+            renderResultContent();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function renderResultContent() {
+            const t = I18N[currentLang];
+            const god = GODS_DATA[activeResultState.godKey];
+            const loc = god[currentLang];
+
+            document.getElementById("god-emblem").innerHTML = god.svg;
+            document.getElementById("result-god-name").textContent = loc.name;
+            document.getElementById("result-god-title").textContent = loc.enTitle;
+            document.getElementById("result-poetic-quote").textContent = loc.quote;
+            document.getElementById("result-detailed-desc").textContent = loc.description;
+
+            const secLabel = document.getElementById("secondary-god-label");
+            const secTag = document.getElementById("secondary-god-tag");
+
+            if (!activeResultState.isDirectView) {
+                const secGodLoc = GODS_DATA[activeResultState.secondaryKey][currentLang];
+                secLabel.textContent = t.secondaryLabel;
+                secTag.textContent = t.secondaryTagFmt(secGodLoc.name, activeResultState.ratio);
+            } else if (activeResultState.myQuizGodKey) {
+                const myGodLoc = GODS_DATA[activeResultState.myQuizGodKey][currentLang];
+                secLabel.textContent = t.directModeLabel;
+                secTag.textContent = t.directMyGodFmt(myGodLoc.name);
+            } else {
+                secLabel.textContent = t.directModeLabel;
+                secTag.textContent = t.directArchiveFmt(loc.name);
+            }
+
+            renderGodDexGrid("result-god-grid", activeResultState.godKey);
+        }
+
+        function resetToHome() {
+            currentView = "welcome";
+            resultScreen.classList.add("hidden");
+            quizScreen.classList.add("hidden");
+            welcomeScreen.classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function copyResultText() {
+            const t = I18N[currentLang];
+            const godLoc = GODS_DATA[activeResultState.godKey][currentLang];
+            const text = `${t.shareHeader}\n${t.resultPrefix}${godLoc.name}\n\n${godLoc.quote}\n\n${godLoc.description}`;
+
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand("copy");
+                showToast(t.copySuccess);
+            } catch (e) {
+                showToast(t.copyFail);
+            }
+            document.body.removeChild(ta);
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById("toast-msg");
+            el.textContent = msg;
+            el.classList.add("show");
+            setTimeout(() => el.classList.remove("show"), 2600);
+        }
+
+        /* ============================================================================
+           5. 轻量级动态星空与星座连线 Canvas
+           ============================================================================ */
+        (function initStarfield() {
+            const canvas = document.getElementById("starfieldCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            let w = 0, h = 0, stars = [];
+
+            function setup() {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+                const count = Math.min(85, Math.floor((w * h) / 15000));
+                stars = [];
+                for (let i = 0; i < count; i++) {
+                    stars.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        r: Math.random() * 1.5 + 0.4,
+                        a: Math.random() * 0.7 + 0.2,
+                        da: (Math.random() * 0.012 + 0.004) * (Math.random() > 0.5 ? 1 : -1),
+                        vx: (Math.random() - 0.5) * 0.1,
+                        vy: (Math.random() - 0.5) * 0.1,
+                        gold: Math.random() > 0.65
+                    });
+                }
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, w, h);
+                for (let i = 0; i < stars.length; i++) {
+                    for (let j = i + 1; j < stars.length; j++) {
+                        const dx = stars[i].x - stars[j].x;
+                        const dy = stars[i].y - stars[j].y;
+                        const d = Math.sqrt(dx * dx + dy * dy);
+                        if (d < 110) {
+                            ctx.beginPath();
+                            ctx.strokeStyle = `rgba(212, 175, 55, ${(1 - d / 110) * 0.11})`;
+                            ctx.lineWidth = 0.6;
+                            ctx.moveTo(stars[i].x, stars[i].y);
+                            ctx.lineTo(stars[j].x, stars[j].y);
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+                    s.a += s.da;
+                    if (s.a > 0.92 || s.a < 0.2) s.da = -s.da;
+                    s.x += s.vx;
+                    s.y += s.vy;
+                    if (s.x < 0) s.x = w;
+                    if (s.x > w) s.x = 0;
+                    if (s.y < 0) s.y = h;
+                    if (s.y > h) s.y = 0;
+
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = s.gold
+                        ? `rgba(243, 229, 171, ${s.a})`
+                        : `rgba(180, 205, 255, ${s.a * 0.8})`;
+                    ctx.fill();
+                }
+                requestAnimationFrame(draw);
+            }
+
+            window.addEventListener("resize", setup);
+            setup();
+            draw();
+        })();
+    })();
+    </script>
+</body>
+</html>
